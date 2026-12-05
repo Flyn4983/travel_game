@@ -45,3 +45,5 @@ Thumbs.db
 # 密钥与本地配置
 .env
 *.local
+
+server/server.log
