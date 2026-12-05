@@ -35,6 +35,10 @@ var face_map := {}      # ARKit 名 -> [{mesh, idx}]
 var face_current := {}  # 当前权重（平滑中）
 var face_target := {}   # 目标权重（情绪预设）
 var avatar_cfg := {}    # 当前场景的数字人摆位（来自 scene_gen.avatar 配方，缺省特写模式）
+var _fp_mode := false   # 第一人称模式（大场景：游客视角置身高、拖动环顾四周）
+var _fp_dragging := false
+var _fp_yaw := 0.0
+var _fp_pitch := 0.0
 var _fps_sum := 0.0     # 巡游模式帧率采样（lambda 按值捕获局部变量，须用成员变量）
 var _fps_n := 0
 var _fps_t := 0.0
@@ -529,18 +533,40 @@ func _build_scene(recipe: Dictionary) -> void:
 	stage_camera.position = Vector3(float(cp[0]), float(cp[1]), float(cp[2]))
 	stage_camera.look_at(Vector3(float(cl[0]), float(cl[1]), float(cl[2])))
 	avatar_cfg = recipe.get("avatar", {})
+	_fp_mode = avatar_cfg.has("floor_y")
+	if _fp_mode:
+		# 第一人称：从配方相机初始化 yaw/pitch，此后拖动环顾
+		var fwd := -stage_camera.global_transform.basis.z
+		_fp_yaw = atan2(-fwd.x, -fwd.z)
+		_fp_pitch = asin(clampf(fwd.y, -1.0, 1.0))
 	_place_avatar()
 
 
-## 数字人摆位：特写模式（缺省，相机左前方 3.6m）或环境模式（配方 avatar.floor_y 时
-## 锚定场景地面，dist/side/scale 由 pack 驱动）——任意 recipe 场景都保证同框
+## 第一人称环顾：按住鼠标拖动旋转视角（仅大场景 floor_y 模式；UI 事件优先不抢）
+func _unhandled_input(event: InputEvent) -> void:
+	if not _fp_mode:
+		return
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		_fp_dragging = event.pressed
+	elif event is InputEventMouseMotion and _fp_dragging:
+		_fp_yaw -= event.relative.x * 0.003
+		_fp_pitch = clampf(_fp_pitch - event.relative.y * 0.003, -1.3, 1.3)
+		stage_camera.rotation = Vector3(_fp_pitch, _fp_yaw, 0.0)  # YXZ 欧拉，FPS 式
+
+
+## 数字人摆位：特写模式（缺省，相机左前方）或环境模式（配方 avatar.floor_y 时
+## 锚定场景地面，可传 pos 绝对站位；dist/side/scale 由 pack 驱动）
 func _place_avatar() -> void:
 	var xf := stage_camera.global_transform
-	var side := float(avatar_cfg.get("side", 0.9))
-	var dist := float(avatar_cfg.get("dist", 3.6))
-	var scl := float(avatar_cfg.get("scale", 0.85))
-	if avatar_cfg.has("floor_y"):
-		# 环境模式：水平前向投影到地面高度（大场景里数字人"站"在地上）
+	var side := float(avatar_cfg.get("side", 1.0))
+	var dist := float(avatar_cfg.get("dist", 5.0))
+	var scl := float(avatar_cfg.get("scale", 0.6))
+	if avatar_cfg.has("pos"):
+		# 场景内固定站位（大场景：NPC 站在剧情点位，游客环顾可见）
+		var pp: Array = avatar_cfg.get("pos", [0, 0, 0])
+		avatar_root.global_position = Vector3(float(pp[0]), float(pp[1]), float(pp[2]))
+	elif avatar_cfg.has("floor_y"):
+		# 相机前方地面投影（大场景：数字人"站"在地上）
 		var fwd := -xf.basis.z
 		fwd.y = 0.0
 		fwd = fwd.normalized()
@@ -553,8 +579,11 @@ func _place_avatar() -> void:
 	else:
 		avatar_root.global_position = xf.origin - xf.basis.x * side \
 				- xf.basis.y * 0.08 - xf.basis.z * dist
+	var look := avatar_root.global_position
+	if avatar_cfg.has("floor_y") and not avatar_cfg.has("pos"):
+		look.y = stage_camera.global_position.y
 	avatar_root.look_at(Vector3(stage_camera.global_position.x,
-			avatar_root.global_position.y, stage_camera.global_position.z), Vector3.UP)
+			look.y, stage_camera.global_position.z), Vector3.UP)
 	avatar_root.scale = Vector3(scl, scl, scl)
 
 

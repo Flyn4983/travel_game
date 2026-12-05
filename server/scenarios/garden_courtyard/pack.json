@@ -52,8 +52,8 @@
     "garden_tour": {
       "fog_color": [0.55, 0.65, 0.75],
       "ambient_energy": 1.2,
-      "camera": { "pos": [6.7, 6.5, 26.0], "look_at": [6.7, -1.5, 9.4] },
-      "avatar": { "dist": 7.0, "side": 2.0, "scale": 0.5, "floor_y": -0.6 },
+      "camera": { "pos": [6.7, 1.4, 22.0], "look_at": [6.7, 0.8, 9.4] },
+      "avatar": { "pos": [3.8, -0.6, 15.0], "scale": 0.5, "floor_y": -0.6 },
       "objects": [
         { "type": "splat", "asset": "res://assets/garden_courtyard/garden-7k.splat", "pos": [0, 0, 0], "scale": [1, 1, 1] },
         { "type": "ground", "size": [110, 80], "pos": [6.7, -0.7, 9.4], "color": [0.35, 0.42, 0.3] }
