@@ -14,6 +14,7 @@ var elapsed := 0.0
 var step := 0
 var started := false
 var fail_count := 0
+var pending_scene := {}  # 上一步声明 expect_scene 后，等待对应 scene.cmd 到达
 
 # 每步：send 消息 + reply 应包含关键词 + 可选 npc_id / scenarios / quest_update 断言
 var steps := [
@@ -32,6 +33,7 @@ var steps := [
 		"send": {"type": "text.in", "text": "带我去地宫探险吧"},
 		"reply_has": "地宫",
 		"quest": {"state": "started", "quest_id": "dungeon_exploration"},
+		"expect_scene": {"scene_id": "dungeon_exploration"},
 	},
 	{
 		"send": {"type": "scenario.select", "scenario": "zhaozhou_bridge"},
@@ -42,6 +44,12 @@ var steps := [
 		"send": {"type": "text.in", "text": "这桥是怎么建的"},
 		"reply_has": "敞肩",
 		"quest": {"state": "designing"},
+	},
+	{
+		"send": {"type": "text.in", "text": "我来评评理"},
+		"reply_has": "断个公道",
+		"quest": {"state": "debating", "quest_id": "bridge_debate"},
+		"expect_scene": {"scene_id": "bridge_debate"},
 	},
 ]
 
@@ -80,6 +88,17 @@ func _handle(d: Dictionary) -> void:
 		_fail("服务端 error: %s" % d.get("message", ""))
 		_finish()
 		return
+	if t == "scene.cmd":
+		if pending_scene.is_empty():
+			_fail("收到意外 scene.cmd: %s" % d.get("scene_id", ""))
+		else:
+			var recipe: Dictionary = d.get("recipe", {})
+			_check(String(d.get("scene_id", "")) == String(pending_scene["scene_id"])
+					and recipe.get("objects", []).size() > 0,
+					"scene.cmd 应为 %s 且 objects 非空（实际 objects=%d）"
+					% [pending_scene["scene_id"], recipe.get("objects", []).size()])
+			pending_scene = {}
+		return
 	if t != "npc.reply" or step >= steps.size():
 		return
 	var s: Dictionary = steps[step]
@@ -104,6 +123,7 @@ func _handle(d: Dictionary) -> void:
 
 
 func _advance() -> void:
+	pending_scene = steps[step].get("expect_scene", {})
 	step += 1
 	if step >= steps.size():
 		_finish()

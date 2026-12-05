@@ -20,8 +20,13 @@ var input_line: LineEdit
 var send_btn: Button
 var scenario_opt: OptionButton
 
+var stage_viewport: SubViewport
+var stage_root: Node3D
+var stage_camera: Camera3D
+
 
 func _ready() -> void:
+	_build_stage()
 	_build_ui()
 	_connect_server()
 	var t := Timer.new()
@@ -138,6 +143,8 @@ func _on_packet(pkt: PackedByteArray) -> void:
 			_on_npc_reply(data)
 		"quest.update":
 			_show_quest(data)
+		"scene.cmd":
+			_on_scene_cmd(data)
 		"error":
 			_chat("服务端错误: %s" % data.get("message", ""), Color(1, 0.4, 0.4))
 
@@ -189,3 +196,113 @@ func _on_send() -> void:
 	_chat("我：" + text, Color(0.9, 0.9, 0.9))
 	peer.send_text(JSON.stringify({"type": "text.in", "text": text}))
 	input_line.text = ""
+
+
+# ---------- 生成式场景（scene.cmd，M1-G）----------
+## 配方来自服务端场景包 scene_gen（平台化：客户端只做通用构建器，零景点内容）
+
+func _build_stage() -> void:
+	var container := SubViewportContainer.new()
+	container.stretch = true
+	container.set_anchors_preset(Control.PRESET_FULL_RECT)
+	container.mouse_filter = Control.MOUSE_FILTER_IGNORE  # 输入让给上层 UI
+	stage_viewport = SubViewport.new()
+	stage_viewport.own_world_3d = true
+	container.add_child(stage_viewport)
+	add_child(container)
+	stage_root = Node3D.new()
+	stage_viewport.add_child(stage_root)
+	stage_camera = Camera3D.new()
+	stage_viewport.add_child(stage_camera)
+
+
+func _on_scene_cmd(d: Dictionary) -> void:
+	var recipe: Dictionary = d.get("recipe", {})
+	_build_scene(recipe)
+	var scene_name := String(recipe.get("name", d.get("scene_id", "")))
+	_chat("【生成式场景】%s：%s（对象 %d 个）" % [
+		scene_name, recipe.get("caption", ""), recipe.get("objects", []).size()],
+		Color(0.5, 1.0, 0.6))
+
+
+func _build_scene(recipe: Dictionary) -> void:
+	for c in stage_root.get_children():
+		c.queue_free()
+	# 环境 + 光照
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = _array_color(recipe.get("fog_color", [0.1, 0.1, 0.1]))
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(1, 1, 1)
+	env.ambient_light_energy = float(recipe.get("ambient_energy", 0.8))
+	var we := WorldEnvironment.new()
+	we.environment = env
+	stage_root.add_child(we)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-45, -30, 0)
+	stage_root.add_child(sun)
+	# 程序化构建配方对象
+	for obj in recipe.get("objects", []):
+		var mesh := _make_mesh(obj)
+		if mesh == null:
+			continue
+		var mi := MeshInstance3D.new()
+		mi.mesh = mesh
+		var p: Array = obj.get("pos", [0, 0, 0])
+		mi.position = Vector3(float(p[0]), float(p[1]), float(p[2]))
+		mi.rotation_degrees = Vector3(float(obj.get("rotate_deg_x", 0)),
+				float(obj.get("rotate_deg_y", 0)), float(obj.get("rotate_deg_z", 0)))
+		mi.material_override = _make_material(obj)
+		stage_root.add_child(mi)
+	# 相机
+	var cam: Dictionary = recipe.get("camera", {})
+	var cp: Array = cam.get("pos", [0, 2, 8])
+	var cl: Array = cam.get("look_at", [0, 0, 0])
+	stage_camera.position = Vector3(float(cp[0]), float(cp[1]), float(cp[2]))
+	stage_camera.look_at(Vector3(float(cl[0]), float(cl[1]), float(cl[2])))
+
+
+func _make_mesh(obj: Dictionary) -> Mesh:
+	var t := String(obj.get("type", ""))
+	var s: Array = obj.get("size", [1, 1, 1])
+	match t:
+		"ground":
+			var g := BoxMesh.new()
+			g.size = Vector3(float(s[0]), 0.2, float(s[1]))
+			return g
+		"box":
+			var b := BoxMesh.new()
+			b.size = Vector3(float(s[0]), float(s[1]), float(s[2]))
+			return b
+		"cylinder":
+			var c := CylinderMesh.new()
+			c.top_radius = float(s[0]) / 2.0
+			c.bottom_radius = float(s[0]) / 2.0
+			c.height = float(s[1])
+			return c
+		"sphere":
+			var sp := SphereMesh.new()
+			sp.radius = float(s[0]) / 2.0
+			sp.height = float(s[0])
+			return sp
+		"torus":
+			var to := TorusMesh.new()
+			to.outer_radius = float(s[0]) / 2.0
+			to.inner_radius = float(s[0]) / 2.0 - float(s[2])
+			return to
+	return null
+
+
+func _make_material(obj: Dictionary) -> StandardMaterial3D:
+	var c: Array = obj.get("color", [0.5, 0.5, 0.5])
+	var m := StandardMaterial3D.new()
+	m.albedo_color = _array_color(c)
+	if obj.has("emissive"):
+		m.emission_enabled = true
+		m.emission = _array_color(c)
+		m.emission_energy_multiplier = float(obj["emissive"])
+	return m
+
+
+func _array_color(a: Array) -> Color:
+	return Color(float(a[0]), float(a[1]), float(a[2]))

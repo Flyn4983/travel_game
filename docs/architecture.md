@@ -50,8 +50,8 @@ scenarios/<site_id>/
 
 ## WS 协议（已实现部分标 ✓）
 
-- ✓ `session.start` / ✓ `text.in` / ✓ `scenario.select`（热切换） / ✓ `npc.reply` / ✓ `quest.update`
-- `audio.in`/`audio.out`（M2 音频阶段规范化）、`scene.cmd`（M2 场景指令）、`poi.enter`（M4 点位触发）
+- ✓ `session.start`（下发场景列表）/ ✓ `text.in` / ✓ `scenario.select`（热切换） / ✓ `npc.reply` / ✓ `quest.update` / ✓ `scene.cmd`（M1-G 最小版：pack `scene_gen` 配方驱动程序化场景构建）
+- `audio.in`/`audio.out`（M2 音频阶段规范化）、`poi.enter`（M4 点位触发）
 
 ## 风险与对策
 

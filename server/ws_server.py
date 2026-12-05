@@ -66,6 +66,14 @@ async def handler(ws, path=None):  # path 参数兼容 websockets 新旧版本
             if result.get("quest_update"):
                 await ws.send(json.dumps({"type": "quest.update", **result["quest_update"]},
                                          ensure_ascii=False))
+            # scene.cmd（M1-G 最小版）：任务推进到场景包 scene_gen 配置的剧情节点时，
+            # 下发程序化场景配方，客户端据此生成式构建 3D 场景（内容全在 pack，运行时通用）
+            qid = (result.get("quest_update") or {}).get("quest_id", "")
+            recipe = pipeline.pack.get("scene_gen", {}).get(qid)
+            if recipe:
+                await ws.send(json.dumps({"type": "scene.cmd", "op": "build",
+                                          "scene_id": qid, "recipe": recipe},
+                                         ensure_ascii=False))
             if result.get("audio"):
                 await ws.send(b"AUDIO" + result["audio"])  # 简易二进制帧，M2 规范化
     except websockets.ConnectionClosed:

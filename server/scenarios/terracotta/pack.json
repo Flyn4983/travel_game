@@ -65,6 +65,25 @@
       "farewell":  "与游客道别。"
     }
   },
+  "scene_gen": {
+    "dungeon_exploration": {
+      "name": "地宫入口",
+      "caption": "传说演绎（M1-G 生成式场景）：水银为江河，人鱼膏为烛",
+      "fog_color": [0.04, 0.02, 0.01],
+      "ambient_energy": 0.4,
+      "camera": { "pos": [0, 2.5, 7], "look_at": [0, 2, -6] },
+      "objects": [
+        { "type": "ground", "size": [30, 30], "color": [0.18, 0.14, 0.1] },
+        { "type": "box", "pos": [0, 3, -8], "size": [12, 6, 1.5], "color": [0.32, 0.27, 0.22] },
+        { "type": "cylinder", "pos": [-4, 3, -5], "size": [0.9, 6, 0.9], "color": [0.38, 0.32, 0.26] },
+        { "type": "cylinder", "pos": [4, 3, -5], "size": [0.9, 6, 0.9], "color": [0.38, 0.32, 0.26] },
+        { "type": "box", "pos": [0, 6.5, -5], "size": [10, 1.2, 1.5], "color": [0.3, 0.25, 0.2] },
+        { "type": "sphere", "pos": [-2.5, 1.5, -4], "size": [0.5, 0.5, 0.5], "color": [1, 0.55, 0.15], "emissive": 2.0 },
+        { "type": "sphere", "pos": [2.5, 1.5, -4], "size": [0.5, 0.5, 0.5], "color": [1, 0.55, 0.15], "emissive": 2.0 },
+        { "type": "box", "pos": [0, 1.5, -1.5], "size": [3, 3, 0.4], "color": [0.22, 0.18, 0.15], "rotate_deg_y": 20 }
+      ]
+    }
+  },
   "hooks": {
     "invite": "老兄，想知道真正的秦始皇在哪里吗？快跟我一起来！",
     "dungeon_entrance": "水银为江河，人鱼膏为烛——地宫的门，就在前面。"
