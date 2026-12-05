@@ -1,7 +1,4 @@
-"""会话管线：ASR → Director(状态机+LLM) → TTS。
-
-M1 为串行版本（延迟基准在 M2 上流式化时测量）。
-"""
+"""会话管线（平台版）：ASR → Director(数据驱动状态机+LLM) → TTS。"""
 from typing import Dict, List
 
 from backends.llm import LLMBackend
@@ -10,21 +7,21 @@ from director.quest import QuestDirector, build_system_prompt
 
 
 class SessionPipeline:
-    def __init__(self, npc_id: str, llm: LLMBackend, tts: TTSBackend):
-        self.npc_id = npc_id
+    def __init__(self, pack: Dict, llm: LLMBackend, tts: TTSBackend):
+        self.pack = pack
+        self.npc_id = pack["npc"]["npc_id"]
         self.llm = llm
         self.tts = tts
-        self.director = QuestDirector(npc_id)
+        self.director = QuestDirector(pack)
         self.history: List[Dict[str, str]] = []
 
     def handle_text(self, user_text: str) -> Dict:
-        """处理一条游客输入，返回完整回复载荷。"""
         intent = self.director.detect_intent(user_text)
         quest_update = self.director.advance(intent)
 
         self.history.append({"role": "user", "content": user_text})
         messages = [
-            {"role": "system", "content": build_system_prompt(self.npc_id, self.director)},
+            {"role": "system", "content": build_system_prompt(self.pack, self.director)},
             *self.history[-12:],  # 简单滑动窗口记忆
         ]
         reply_text = self.llm.chat(messages)
@@ -42,17 +39,28 @@ class SessionPipeline:
         }
 
 
+EMOTION_WORDS = {
+    "excited": ["哈", "好胆量", "快跟我", "痛快", "来得正好", "眼睛就发亮"],
+    "sad": ["唉", "可惜", "褪掉"],
+}
+ACTION_WORDS = {
+    "lead_walk": ["跟我一起来", "跟我来"],
+    "judge_pose": ["评评理", "断个公道"],
+    "point_pose": ["你瞧", "你摸摸", "你看"],
+}
+
+
+def _match(words_map: Dict[str, List[str]], text: str, default: str) -> str:
+    for name, words in words_map.items():
+        if any(w in text for w in words):
+            return name
+    return default
+
+
 def _guess_emotion(text: str) -> str:
-    if any(w in text for w in ["哈", "好胆量", "快跟我", "痛快"]):
-        return "excited"
-    if any(w in text for w in ["唉", "可惜", "褪掉"]):
-        return "sad"
-    return "neutral"
+    return _match(EMOTION_WORDS, text, "neutral")
 
 
 def _guess_action(intent: str, text: str) -> str:
-    if intent == "accept_invite" or "跟我一起来" in text:
-        return "lead_walk"
-    if "弓" in text or "弩" in text:
-        return "bow_shooting_pose"
-    return "idle_talk"
+    hint = _match(ACTION_WORDS, text, "")
+    return hint or "idle_talk"

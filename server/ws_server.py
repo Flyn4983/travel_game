@@ -1,9 +1,8 @@
-"""WebSocket 服务：实现 docs/architecture.md 定义的通信协议。
+"""WebSocket 服务（平台版）：场景包驱动，实现 docs/architecture.md 协议。
 
 消息类型（JSON，文本通道）：
-  client → server: session.start / text.in（M1 文本模式）/ audio.in（二进制，后续）
+  client → server: session.start / scenario.select / text.in / audio.in（二进制）
   server → client: npc.reply / quest.update / error
-音频通道：audio.out 二进制帧（首帧带 meta 前缀），M1 mock 模式不发送。
 """
 import asyncio
 import json
@@ -14,30 +13,43 @@ from config import Config, load_config
 from backends.llm import create_llm
 from backends.voice import create_asr, create_tts
 from pipeline import SessionPipeline
+from scenario_loader import load_scenario, list_scenarios
 
 
-def build_pipeline(cfg: Config) -> SessionPipeline:
-    npc_id = "terracotta_archer" if cfg.scenario == "terracotta" else "zhaozhou_li_chun"
-    return SessionPipeline(npc_id, create_llm(cfg.llm), create_tts(cfg.tts))
+def build_pipeline(cfg: Config, scenario_id: str) -> SessionPipeline:
+    pack = load_scenario(scenario_id)
+    npc = pack["npc"]
+    llm = create_llm(cfg.llm, pack["mock_replies"], npc["address_guest"])
+    return SessionPipeline(pack, llm, create_tts(cfg.tts))
 
 
 async def handler(ws, path=None):  # path 参数兼容 websockets 新旧版本
     cfg = load_config()
-    pipeline = None
+    pipeline = build_pipeline(cfg, cfg.scenario)
     try:
         async for raw in ws:
             if isinstance(raw, bytes):
-                # 音频输入：mock ASR 下仅用于联调文本直通
                 text = create_asr(cfg.asr).transcribe(raw)
             else:
                 msg = json.loads(raw)
                 mtype = msg.get("type")
                 if mtype == "session.start":
-                    pipeline = build_pipeline(cfg)
                     await ws.send(json.dumps({
-                        "type": "npc.reply", "npc_id": msg.get("npc_id", pipeline.npc_id),
-                        "reply": "（会话已建立，向兵马俑阿荆说话吧）",
-                        "quest_update": {"quest_id": "terracotta_intro", "state": "greeting"},
+                        "type": "npc.reply", "npc_id": pipeline.npc_id,
+                        "scenario": cfg.scenario,
+                        "reply": f"（会话已建立：{pack_display(cfg.scenario)}，开始对话吧）",
+                        "quest_update": {"quest_id": pipeline.director.quest_id,
+                                         "state": pipeline.director.state},
+                    }, ensure_ascii=False))
+                    continue
+                elif mtype == "scenario.select":
+                    sid = msg.get("scenario")
+                    pipeline = build_pipeline(cfg, sid)
+                    await ws.send(json.dumps({
+                        "type": "npc.reply", "npc_id": pipeline.npc_id, "scenario": sid,
+                        "reply": f"（已切换场景：{pack_display(sid)}）",
+                        "quest_update": {"quest_id": pipeline.director.quest_id,
+                                         "state": pipeline.director.state},
                     }, ensure_ascii=False))
                     continue
                 elif mtype == "text.in":
@@ -45,9 +57,8 @@ async def handler(ws, path=None):  # path 参数兼容 websockets 新旧版本
                 else:
                     continue
 
-            if not text or pipeline is None:
+            if not text:
                 continue
-
             result = pipeline.handle_text(text)
             payload = {k: v for k, v in result.items() if k != "audio"}
             await ws.send(json.dumps({"type": "npc.reply", **payload}, ensure_ascii=False))
@@ -65,11 +76,19 @@ async def handler(ws, path=None):  # path 参数兼容 websockets 新旧版本
             pass
 
 
+def pack_display(scenario_id: str) -> str:
+    try:
+        return load_scenario(scenario_id)["display_name"]
+    except Exception:
+        return scenario_id
+
+
 async def run_server():
     cfg = load_config()
     async with websockets.serve(handler, cfg.host, cfg.port):
-        print(f"[travel_game server] scenario={cfg.scenario} llm={cfg.llm.backend} "
-              f"asr={cfg.asr.backend} tts={cfg.tts.backend} ws://{cfg.host}:{cfg.port}")
+        print(f"[travel_game server] scenarios={list_scenarios()} default={cfg.scenario} "
+              f"llm={cfg.llm.backend} asr={cfg.asr.backend} tts={cfg.tts.backend} "
+              f"ws://{cfg.host}:{cfg.port}")
         await asyncio.Future()  # 永久运行
 
 
