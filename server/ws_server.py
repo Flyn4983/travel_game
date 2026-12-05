@@ -74,6 +74,12 @@ async def handler(ws, path=None):  # path 参数兼容 websockets 新旧版本
                 await ws.send(json.dumps({"type": "scene.cmd", "op": "build",
                                           "scene_id": qid, "recipe": recipe},
                                          ensure_ascii=False))
+            # LLM 直出的生成式场景配方（llm_contract.scene_recipe，本地/云端模型同协议）
+            if result.get("scene_recipe"):
+                await ws.send(json.dumps({"type": "scene.cmd", "op": "build",
+                                          "scene_id": result["scene_recipe"].get("name", "generated"),
+                                          "recipe": result["scene_recipe"], "source": "llm"},
+                                         ensure_ascii=False))
             if result.get("audio"):
                 await ws.send(b"AUDIO" + result["audio"])  # 简易二进制帧，M2 规范化
     except websockets.ConnectionClosed:

@@ -1,9 +1,14 @@
-"""会话管线（平台版）：ASR → Director(数据驱动状态机+LLM) → TTS。"""
+"""会话管线（平台版）：ASR → Director(数据驱动状态机+LLM) → TTS。
+
+LLM 输出走 llm_contract 结构化契约（reply/emotion/action_hint/scene_recipe），
+无论后端是云端 API 还是本地部署大模型（Ollama/vLLM），下游行为一致。
+"""
 from typing import Dict, List
 
 from backends.llm import LLMBackend
 from backends.voice import TTSBackend
 from director.quest import QuestDirector, build_system_prompt
+from llm_contract import build_output_contract_prompt, parse_llm_output
 
 
 class SessionPipeline:
@@ -21,10 +26,13 @@ class SessionPipeline:
 
         self.history.append({"role": "user", "content": user_text})
         messages = [
-            {"role": "system", "content": build_system_prompt(self.pack, self.director)},
+            {"role": "system",
+             "content": build_system_prompt(self.pack, self.director)
+                        + "\n" + build_output_contract_prompt()},
             *self.history[-12:],  # 简单滑动窗口记忆
         ]
-        reply_text = self.llm.chat(messages)
+        parsed = parse_llm_output(self.llm.chat(messages))
+        reply_text = parsed["reply"]
         self.history.append({"role": "assistant", "content": reply_text})
 
         audio = self.tts.synthesize(reply_text)
@@ -32,35 +40,11 @@ class SessionPipeline:
             "npc_id": self.npc_id,
             "intent": intent,
             "reply": reply_text,
-            "emotion": _guess_emotion(reply_text),
-            "action_hint": _guess_action(intent, reply_text),
+            "emotion": parsed["emotion"],
+            "action_hint": parsed["action_hint"],
+            "scene_recipe": parsed["scene_recipe"],  # LLM 直出生成式场景配方（可为 None）
+            "parse_ok": parsed["parse_ok"],
             "quest_update": quest_update,
             "audio": audio,  # None = mock 模式
         }
 
-
-EMOTION_WORDS = {
-    "excited": ["哈", "好胆量", "快跟我", "痛快", "来得正好", "眼睛就发亮"],
-    "sad": ["唉", "可惜", "褪掉"],
-}
-ACTION_WORDS = {
-    "lead_walk": ["跟我一起来", "跟我来"],
-    "judge_pose": ["评评理", "断个公道"],
-    "point_pose": ["你瞧", "你摸摸", "你看"],
-}
-
-
-def _match(words_map: Dict[str, List[str]], text: str, default: str) -> str:
-    for name, words in words_map.items():
-        if any(w in text for w in words):
-            return name
-    return default
-
-
-def _guess_emotion(text: str) -> str:
-    return _match(EMOTION_WORDS, text, "neutral")
-
-
-def _guess_action(intent: str, text: str) -> str:
-    hint = _match(ACTION_WORDS, text, "")
-    return hint or "idle_talk"

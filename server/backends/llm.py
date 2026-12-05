@@ -5,6 +5,7 @@ from typing import List, Dict
 import httpx
 
 from config import LLMConfig
+from llm_contract import guess_action, guess_emotion
 
 
 class LLMBackend:
@@ -14,10 +15,11 @@ class LLMBackend:
 
 class MockLLM(LLMBackend):
     """无网络/无 GPU 时的场景包规则应答，用于本机闭环联调；
-    接入真实 LLM 后作为知识域外的兜底回复。"""
+    接入真实 LLM（云端 API 或本地部署，见 docs/deploy/local-llm.md）后作为知识域外的兜底。
+    按 llm_contract 协议输出结构化 JSON，使下游解析器被真实测试。"""
 
     FALLBACK = ("（mock 模式）请在 config.json 将 llm.backend 改为 openai_compat "
-                "并填入 base_url 获得真实生成式对话。")
+                "并填入 base_url（云端 API 或本地 Ollama/vLLM 均可）获得真实生成式对话。")
 
     def __init__(self, rules: List[Dict], npc_address: str = "老兄"):
         self.rules = rules
@@ -27,8 +29,18 @@ class MockLLM(LLMBackend):
         last = messages[-1]["content"] if messages else ""
         for rule in self.rules:
             if any(k in last for k in rule["keywords"]):
-                return rule["reply"]
-        return f"{self.FALLBACK}（未命中关键词，{self.npc_address}请换个说法）"
+                payload = self._payload(rule["reply"])
+                break
+        else:
+            payload = self._payload(
+                f"{self.FALLBACK}（未命中关键词，{self.npc_address}请换个说法）")
+        return json.dumps(payload, ensure_ascii=False)
+
+    def _payload(self, reply: str) -> Dict:
+        return {"reply": reply,
+                "emotion": guess_emotion(reply),
+                "action_hint": guess_action(reply),
+                "scene_recipe": None}
 
 
 class OpenAICompatLLM(LLMBackend):
