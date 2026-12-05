@@ -18,8 +18,9 @@ EMOTIONS = ["neutral", "excited", "sad", "surprise"]
 ACTIONS = ["idle_talk", "lead_walk", "judge_pose", "point_pose"]
 
 EMOTION_WORDS = {
-    "excited": ["哈", "好胆量", "快跟我", "痛快", "来得正好", "眼睛就发亮"],
-    "sad": ["唉", "可惜", "褪掉"],
+    "excited": ["哈", "好胆量", "快跟我", "痛快", "来得正好", "眼睛就发亮", "好眼光"],
+    "sad": ["唉", "可惜", "褪掉", "遗憾", "没能赶上"],
+    "surprise": ["哇", "竟然", "居然", "天哪", "没想到", "厉害"],
 }
 ACTION_WORDS = {
     "lead_walk": ["跟我一起来", "跟我来"],

@@ -24,6 +24,13 @@ var stage_viewport: SubViewport
 var stage_root: Node3D
 var stage_camera: Camera3D
 
+# 数字人（G1：情绪→表情实时驱动）
+const AVATAR_GLB := "res://assets/digital_human/facecap_godot.glb"
+var avatar_root: Node3D
+var face_map := {}      # ARKit 名 -> [{mesh, idx}]
+var face_current := {}  # 当前权重（平滑中）
+var face_target := {}   # 目标权重（情绪预设）
+
 
 func _ready() -> void:
 	_build_stage()
@@ -43,19 +50,27 @@ func _ready() -> void:
 		_run_demo()
 
 
-## demo 模式：自动跑"切场景→对话→剧情触发→3DGS 实景生成"全链路并截图留证
+## demo 模式：自动跑"切场景→对话→剧情触发→3DGS 实景生成"，三情绪各截图留证（G1）
 func _run_demo() -> void:
 	get_tree().create_timer(1.0).timeout.connect(func():
 		_chat("（demo）切换到狮头盔特展…", Color(1, 0.8, 0.4))
 		peer.send_text(JSON.stringify({"type": "scenario.select", "scenario": "met_lion_sallet"})))
-	get_tree().create_timer(2.5).timeout.connect(func():
+	get_tree().create_timer(3.0).timeout.connect(func():
 		_chat("（demo）我：带我参观吧", Color(0.9, 0.9, 0.9))
-		peer.send_text(JSON.stringify({"type": "text.in", "text": "带我参观吧"})))
-	get_tree().create_timer(10.0).timeout.connect(func():
-		var img := stage_viewport.get_texture().get_image()
-		img.save_png("res://_demo_shot.png")
-		print("[godot client] demo shot saved: _demo_shot.png size=", img.get_size())
-		get_tree().quit(0))
+		peer.send_text(JSON.stringify({"type": "text.in", "text": "带我参观吧"})))  # excited
+	get_tree().create_timer(6.0).timeout.connect(func():
+		_chat("（demo）我：唉，可惜没赶上当年的阅兵", Color(0.9, 0.9, 0.9))
+		peer.send_text(JSON.stringify({"type": "text.in", "text": "唉，可惜啊"})))  # sad
+	get_tree().create_timer(9.5).timeout.connect(func():
+		_chat("（demo）我：谢谢你的讲解", Color(0.9, 0.9, 0.9))
+		peer.send_text(JSON.stringify({"type": "text.in", "text": "谢谢你的讲解"})))  # neutral
+	for item in [[6.0, "excited"], [9.5, "sad"], [13.5, "neutral"]]:
+		get_tree().create_timer(item[0]).timeout.connect(func():
+			var img := stage_viewport.get_texture().get_image()
+			var path := "res://_demo_shot_%s.png" % item[1]
+			img.save_png(path)
+			print("[godot client] demo shot saved: ", path, " size=", img.get_size()))
+	get_tree().create_timer(14.5).timeout.connect(func(): get_tree().quit(0))
 
 
 func _build_ui() -> void:
@@ -130,7 +145,8 @@ func _connect_server() -> void:
 	_set_status("连接中… " + WS_URL, Color(1, 0.7, 0.2))
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	_update_face(delta)
 	peer.poll()
 	match peer.get_ready_state():
 		WebSocketPeer.STATE_OPEN:
@@ -175,6 +191,9 @@ func _on_npc_reply(d: Dictionary) -> void:
 	var act := String(d.get("action_hint", ""))
 	if emo != "" or act != "":
 		_chat("　·情绪 %s / 动作 %s" % [emo, act], Color(0.55, 0.6, 0.65))
+	# G1：情绪 → 数字人表情（平滑过渡由 _process 驱动）
+	if face_map.size() > 0:
+		face_target = DigitalHumanExpression.preset(emo if emo != "" else "neutral")
 	if d.get("quest_update") is Dictionary:
 		_show_quest(d["quest_update"])
 	if d.get("scenarios") is Array:
@@ -231,6 +250,25 @@ func _build_stage() -> void:
 	stage_viewport.add_child(stage_root)
 	stage_camera = Camera3D.new()
 	stage_viewport.add_child(stage_camera)
+	# 数字人头模常驻舞台（scene.cmd 重建只清 stage_root，不影响数字人）
+	avatar_root = Node3D.new()
+	stage_viewport.add_child(avatar_root)
+	var glb: PackedScene = load(AVATAR_GLB)
+	if glb == null:
+		_chat("（数字人资产缺失：%s——未跑 --import）" % AVATAR_GLB, Color(1, 0.5, 0.3))
+		return
+	var model := glb.instantiate()
+	model.rotation_degrees = Vector3(0, 180, 0)  # 头模默认背对 -Z，转向相机
+	avatar_root.add_child(model)
+	for mi in avatar_root.find_children("*", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D
+		if m.mesh == null or m.mesh.get_blend_shape_count() == 0:
+			continue
+		for i in m.mesh.get_blend_shape_count():
+			var arkit := DigitalHumanExpression.normalize_name(m.mesh.get_blend_shape_name(i))
+			if not face_map.has(arkit):
+				face_map[arkit] = []
+			face_map[arkit].append({"mesh": m, "idx": i})
 
 
 func _on_scene_cmd(d: Dictionary) -> void:
@@ -280,6 +318,15 @@ func _build_scene(recipe: Dictionary) -> void:
 	var cl: Array = cam.get("look_at", [0, 0, 0])
 	stage_camera.position = Vector3(float(cp[0]), float(cp[1]), float(cp[2]))
 	stage_camera.look_at(Vector3(float(cl[0]), float(cl[1]), float(cl[2])))
+	_place_avatar()
+
+
+## 数字人始终站在相机左前方、面向镜头——任意 recipe 场景都保证同框
+func _place_avatar() -> void:
+	var xf := stage_camera.global_transform
+	avatar_root.global_position = xf.origin - xf.basis.x * 0.9 \
+			- xf.basis.y * 0.08 - xf.basis.z * 2.6
+	avatar_root.look_at(stage_camera.global_position, Vector3.UP)
 
 
 func _add_splat(obj: Dictionary) -> void:
@@ -341,3 +388,26 @@ func _make_material(obj: Dictionary) -> StandardMaterial3D:
 
 func _array_color(a: Array) -> Color:
 	return Color(float(a[0]), float(a[1]), float(a[2]))
+
+
+# ---------- 数字人表情驱动（G1）----------
+## 目标权重的平滑逼近（≈1.5s 过渡防跳变）+ 每 4s 自动眨眼；真实设备换 XRFaceTracker 权重即可
+func _update_face(delta: float) -> void:
+	if face_map.is_empty():
+		return
+	var t := Time.get_ticks_msec() / 1000.0
+	var ph := fmod(t, 4.2)
+	var blink := exp(-pow((ph - 2.1) * 8.0, 2.0))  # 高斯脉冲眨眼
+	var k := clampf(delta * 2.5, 0.0, 1.0)
+	var keys := face_target.keys()
+	for w in face_current.keys():
+		if not keys.has(w):
+			keys.append(w)
+	for arkit in keys:
+		var target := float(face_target.get(arkit, 0.0))
+		var cur := lerpf(float(face_current.get(arkit, 0.0)), target, k)
+		if arkit == "eyeBlinkLeft" or arkit == "eyeBlinkRight":
+			cur = maxf(cur, blink)
+		face_current[arkit] = cur
+		for entry in face_map[arkit]:
+			(entry["mesh"] as MeshInstance3D).set_blend_shape_value(entry["idx"], cur)

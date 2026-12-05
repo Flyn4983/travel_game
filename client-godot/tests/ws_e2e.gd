@@ -114,6 +114,10 @@ func _handle(d: Dictionary) -> void:
 		return
 	var s: Dictionary = steps[step]
 	var reply := String(d.get("reply", ""))
+	# 契约字段只对 text.in 的 pipeline 回复断言（session.start/scenario.select 是服务端手拼欢迎消息）
+	if String(s.get("send", {}).get("type", "")) == "text.in":
+		_check(d.has("emotion") and d.has("action_hint") and d.has("parse_ok"),
+				"step%d 回复含契约字段（emotion/action_hint/parse_ok，G1）" % step)
 	_check(String(s.get("reply_has", "")) == "" or reply.contains(s["reply_has"]),
 			"step%d reply 应包含 '%s'，实际: %s" % [step, s.get("reply_has", ""), reply.left(80)])
 	if s.has("npc_id"):

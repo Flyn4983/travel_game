@@ -29,17 +29,18 @@ class MockLLM(LLMBackend):
         last = messages[-1]["content"] if messages else ""
         for rule in self.rules:
             if any(k in last for k in rule["keywords"]):
-                payload = self._payload(rule["reply"])
+                payload = self._payload(rule["reply"], rule)
                 break
         else:
             payload = self._payload(
-                f"{self.FALLBACK}（未命中关键词，{self.npc_address}请换个说法）")
+                f"{self.FALLBACK}（未命中关键词，{self.npc_address}请换个说法）", {})
         return json.dumps(payload, ensure_ascii=False)
 
-    def _payload(self, reply: str) -> Dict:
+    def _payload(self, reply: str, rule: Dict) -> Dict:
         return {"reply": reply,
-                "emotion": guess_emotion(reply),
-                "action_hint": guess_action(reply),
+                # 规则可显式指定 emotion/action_hint，未指定时按词表猜测
+                "emotion": rule.get("emotion", guess_emotion(reply)),
+                "action_hint": rule.get("action_hint", guess_action(reply)),
                 "scene_recipe": None}
 
 
