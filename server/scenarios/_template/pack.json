@@ -22,12 +22,18 @@
   },
   "quest": {
     "quest_id": "TEMPLATE_QUEST",
+    "states": ["greeting", "explaining", "touring", "farewell"],
     "initial_state": "greeting",
-    "states": {
-      "greeting": { "directive": "（此阶段 NPC 目标/话术指令）", "transitions": ["explaining", "farewell"] },
-      "explaining": { "directive": "（讲解阶段指令）", "transitions": ["exploring", "farewell"] },
-      "exploring": { "directive": "（探索阶段指令）", "transitions": ["farewell"] },
-      "farewell": { "directive": "（告别阶段指令）", "transitions": [] }
+    "transitions": {
+      "greet":  { "to": "explaining", "update": { "state": "explaining", "next_hint": "（引导语）" } },
+      "invite": { "to": "touring", "update": { "state": "started", "next_hint": "（引导语）" }, "switch_quest": "TEMPLATE_TOUR" },
+      "farewell": { "to": "farewell", "update": { "state": "finished", "next_hint": "" } }
+    },
+    "dialogue_directives": {
+      "greeting": "（开场对话指令）",
+      "explaining": "（讲解阶段对话指令）",
+      "touring": "（巡游阶段对话指令）",
+      "farewell": "（告别对话指令）"
     }
   },
   "mock_replies": [

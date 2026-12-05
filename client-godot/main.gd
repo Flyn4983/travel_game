@@ -34,6 +34,10 @@ var avatar_root: Node3D
 var face_map := {}      # ARKit 名 -> [{mesh, idx}]
 var face_current := {}  # 当前权重（平滑中）
 var face_target := {}   # 目标权重（情绪预设）
+var avatar_cfg := {}    # 当前场景的数字人摆位（来自 scene_gen.avatar 配方，缺省特写模式）
+var _fps_sum := 0.0     # 巡游模式帧率采样（lambda 按值捕获局部变量，须用成员变量）
+var _fps_n := 0
+var _fps_t := 0.0
 
 
 func _ready() -> void:
@@ -56,6 +60,40 @@ func _ready() -> void:
 		_run_demo()
 	elif OS.get_cmdline_user_args().has("shot"):
 		_run_shots()
+	elif _tour_arg() != "":
+		_run_tour(_tour_arg())
+
+
+## 通用巡游模式参数：-- tour <scenario_id>
+func _tour_arg() -> String:
+	var args := OS.get_cmdline_user_args()
+	for i in args.size():
+		if args[i] == "tour" and i + 1 < args.size():
+			return args[i + 1]
+	return ""
+
+
+## 通用巡游模式（任意景点）：自动选场景 → 触发剧情 → 截图 → 输出平均帧率后退出
+func _run_tour(sid: String) -> void:
+	menu_panel.visible = false
+	get_tree().create_timer(1.0).timeout.connect(func():
+		_chat("（tour）切换到 %s …" % sid, Color(1, 0.8, 0.4))
+		peer.send_text(JSON.stringify({"type": "scenario.select", "scenario": sid})))
+	get_tree().create_timer(2.5).timeout.connect(func():
+		peer.send_text(JSON.stringify({"type": "text.in", "text": "带我参观吧"})))
+	get_tree().create_timer(8.0).timeout.connect(func():
+		get_viewport().get_texture().get_image().save_png("user://_tour_%s.png" % sid)
+		print("[godot client] tour shot saved: ", OS.get_user_data_dir()))
+	get_tree().create_timer(12.0).timeout.connect(func(): get_tree().quit(0))
+	# 帧率采样：2-10 秒间累计（Engine 平滑帧率，process delta 在无 _process 节点上不可靠）
+	get_tree().process_frame.connect(func():
+		_fps_t += get_process_delta_time()
+		if _fps_t >= 2.0 and _fps_t < 10.0 and Engine.get_frames_per_second() > 0:
+			_fps_sum += Engine.get_frames_per_second()
+			_fps_n += 1)
+	get_tree().create_timer(10.5).timeout.connect(func():
+		if _fps_n > 0:
+			print("[godot client] tour avg_fps=%.1f (n=%d)" % [_fps_sum / _fps_n, _fps_n]))
 
 
 ## shot 模式：自动截"主菜单"与"体验中"两图（整窗含 UI；路径 user:// 兼容导出版）
@@ -490,16 +528,34 @@ func _build_scene(recipe: Dictionary) -> void:
 	var cl: Array = cam.get("look_at", [0, 0, 0])
 	stage_camera.position = Vector3(float(cp[0]), float(cp[1]), float(cp[2]))
 	stage_camera.look_at(Vector3(float(cl[0]), float(cl[1]), float(cl[2])))
+	avatar_cfg = recipe.get("avatar", {})
 	_place_avatar()
 
 
-## 数字人始终站在相机左前方、面向镜头——任意 recipe 场景都保证同框
+## 数字人摆位：特写模式（缺省，相机左前方 3.6m）或环境模式（配方 avatar.floor_y 时
+## 锚定场景地面，dist/side/scale 由 pack 驱动）——任意 recipe 场景都保证同框
 func _place_avatar() -> void:
 	var xf := stage_camera.global_transform
-	avatar_root.global_position = xf.origin - xf.basis.x * 0.9 \
-			- xf.basis.y * 0.08 - xf.basis.z * 3.6
-	avatar_root.look_at(stage_camera.global_position, Vector3.UP)
-	avatar_root.scale = Vector3(0.85, 0.85, 0.85)
+	var side := float(avatar_cfg.get("side", 0.9))
+	var dist := float(avatar_cfg.get("dist", 3.6))
+	var scl := float(avatar_cfg.get("scale", 0.85))
+	if avatar_cfg.has("floor_y"):
+		# 环境模式：水平前向投影到地面高度（大场景里数字人"站"在地上）
+		var fwd := -xf.basis.z
+		fwd.y = 0.0
+		fwd = fwd.normalized()
+		var right := xf.basis.x
+		right.y = 0.0
+		right = right.normalized()
+		var base := xf.origin + fwd * dist - right * side
+		avatar_root.global_position = Vector3(base.x,
+				float(avatar_cfg.get("floor_y", 0.0)), base.z)
+	else:
+		avatar_root.global_position = xf.origin - xf.basis.x * side \
+				- xf.basis.y * 0.08 - xf.basis.z * dist
+	avatar_root.look_at(Vector3(stage_camera.global_position.x,
+			avatar_root.global_position.y, stage_camera.global_position.z), Vector3.UP)
+	avatar_root.scale = Vector3(scl, scl, scl)
 
 
 func _add_splat(obj: Dictionary) -> void:

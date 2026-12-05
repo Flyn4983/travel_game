@@ -141,8 +141,13 @@ func _handle(d: Dictionary) -> void:
 				"step%d npc_id 应为 %s，实际 %s" % [step, s["npc_id"], d.get("npc_id", "")])
 	if s.has("scenarios"):
 		var got: Array = d.get("scenarios", [])
-		_check(_same_str_array(got, s["scenarios"]),
-				"step%d scenarios 应为 %s，实际 %s" % [step, s["scenarios"], got])
+		# 平台化断言：核心景点必须存在（允许新增景点，不写死总数）
+		var missing := []
+		for need in s["scenarios"]:
+			if not got.has(need):
+				missing.append(need)
+		_check(missing.is_empty(),
+				"step%d scenarios 应包含 %s，实际 %s" % [step, s["scenarios"], got])
 	if s.has("quest"):
 		var q: Dictionary = d.get("quest_update", {})
 		var ok := true
