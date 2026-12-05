@@ -88,6 +88,26 @@ func _run_tour(sid: String) -> void:
 	get_tree().create_timer(8.0).timeout.connect(func():
 		get_viewport().get_texture().get_image().save_png("user://_tour_%s.png" % sid)
 		print("[godot client] tour shot saved: ", OS.get_user_data_dir()))
+	# 环顾自检：9s 合成"左键按下+水平/垂直拖动+抬起"，10s 再截一张（两张对比应看到视角转动）
+	get_tree().create_timer(9.0).timeout.connect(func():
+		var press := InputEventMouseButton.new()
+		press.button_index = MOUSE_BUTTON_LEFT
+		press.pressed = true
+		press.position = Vector2(500, 360)
+		Input.parse_input_event(press)
+		for i in 12:
+			var mv := InputEventMouseMotion.new()
+			mv.position = Vector2(500 + i * 18, 360)
+			mv.relative = Vector2(18, -8)
+			Input.parse_input_event(mv)
+		var rel := InputEventMouseButton.new()
+		rel.button_index = MOUSE_BUTTON_LEFT
+		rel.pressed = false
+		rel.position = Vector2(716, 264)
+		Input.parse_input_event(rel))
+	get_tree().create_timer(10.0).timeout.connect(func():
+		get_viewport().get_texture().get_image().save_png("user://_tour_%s_look.png" % sid)
+		print("[godot client] tour look-around shot saved"))
 	get_tree().create_timer(12.0).timeout.connect(func(): get_tree().quit(0))
 	# 帧率采样：2-10 秒间累计（Engine 平滑帧率，process delta 在无 _process 节点上不可靠）
 	get_tree().process_frame.connect(func():
