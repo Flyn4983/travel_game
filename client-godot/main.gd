@@ -19,6 +19,10 @@ var chat_log: RichTextLabel
 var input_line: LineEdit
 var send_btn: Button
 var scenario_opt: OptionButton
+var title_label: Label          # 场景名大字（display_name 来自服务端，零硬编码）
+var menu_panel: PanelContainer  # 演示主菜单（选景点）
+var menu_box: VBoxContainer
+var root_hbox: HBoxContainer
 
 var stage_viewport: SubViewport
 var stage_root: Node3D
@@ -33,8 +37,9 @@ var face_target := {}   # 目标权重（情绪预设）
 
 
 func _ready() -> void:
-	_build_stage()
 	_build_ui()
+	_build_stage()
+	_build_menu()
 	_connect_server()
 	var t := Timer.new()
 	t.wait_time = RECONNECT_INTERVAL
@@ -47,7 +52,25 @@ func _ready() -> void:
 				print("[godot client] autoquit")
 				get_tree().quit(0))
 	elif OS.get_cmdline_user_args().has("demo"):
+		menu_panel.visible = false
 		_run_demo()
+	elif OS.get_cmdline_user_args().has("shot"):
+		_run_shots()
+
+
+## shot 模式：自动截"主菜单"与"体验中"两图（整窗含 UI，演示版布局验证）
+func _run_shots() -> void:
+	get_tree().create_timer(2.5).timeout.connect(func():
+		get_viewport().get_texture().get_image().save_png("res://_shot_menu.png")
+		print("[godot client] menu shot saved"))
+	get_tree().create_timer(4.0).timeout.connect(func():
+		_start_experience("met_lion_sallet"))
+	get_tree().create_timer(7.5).timeout.connect(func():
+		peer.send_text(JSON.stringify({"type": "text.in", "text": "带我参观吧"})))
+	get_tree().create_timer(12.0).timeout.connect(func():
+		get_viewport().get_texture().get_image().save_png("res://_shot_experience.png")
+		print("[godot client] experience shot saved"))
+	get_tree().create_timer(13.0).timeout.connect(func(): get_tree().quit(0))
 
 
 ## demo 模式：自动跑"切场景→对话→剧情触发→3DGS 实景生成"，三情绪各截图留证（G1）
@@ -76,16 +99,36 @@ func _run_demo() -> void:
 	get_tree().create_timer(21.0).timeout.connect(func(): get_tree().quit(0))
 
 
+## 产品化布局：左侧 3D 舞台（expand）+ 右侧 330px 信息侧栏（状态/场景/任务/对话/输入）
 func _build_ui() -> void:
+	root_hbox = HBoxContainer.new()
+	root_hbox.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root_hbox.add_theme_constant_override("separation", 8)
+	add_child(root_hbox)
+
+	var side := PanelContainer.new()
+	side.custom_minimum_size = Vector2(330, 0)
+	var side_style := StyleBoxFlat.new()
+	side_style.bg_color = Color(0.07, 0.08, 0.11, 0.88)
+	side_style.set_corner_radius_all(8)
+	side.add_theme_stylebox_override("panel", side_style)
+	root_hbox.add_child(side)
+
 	var margin := MarginContainer.new()
-	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
-	for side in ["left", "right", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 12)
-	add_child(margin)
+	for side_m in ["left", "right", "top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side_m, 10)
+	side.add_child(margin)
 
 	var vbox := VBoxContainer.new()
 	vbox.add_theme_constant_override("separation", 8)
 	margin.add_child(vbox)
+
+	title_label = Label.new()
+	title_label.text = "华夏实景 · 生成式数字人导览"
+	title_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	title_label.add_theme_font_size_override("font_size", 20)
+	title_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.4))
+	vbox.add_child(title_label)
 
 	status_label = Label.new()
 	status_label.text = "未连接"
@@ -100,6 +143,11 @@ func _build_ui() -> void:
 	scenario_opt.item_selected.connect(_on_scenario_selected)
 	top.add_child(lbl)
 	top.add_child(scenario_opt)
+	var menu_btn := Button.new()
+	menu_btn.text = "☰"
+	menu_btn.tooltip_text = "返回主菜单"
+	menu_btn.pressed.connect(_toggle_menu)
+	top.add_child(menu_btn)
 	vbox.add_child(top)
 
 	quest_label = Label.new()
@@ -111,7 +159,8 @@ func _build_ui() -> void:
 	chat_log.scroll_following = true
 	chat_log.selection_enabled = true
 	chat_log.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	chat_log.add_theme_font_size_override("normal_font_size", 16)
+	chat_log.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	chat_log.add_theme_font_size_override("normal_font_size", 15)
 	vbox.add_child(chat_log)
 
 	var bottom := HBoxContainer.new()
@@ -125,6 +174,86 @@ func _build_ui() -> void:
 	bottom.add_child(input_line)
 	bottom.add_child(send_btn)
 	vbox.add_child(bottom)
+
+
+# ---------- 演示主菜单（景点列表来自服务端，零硬编码）----------
+func _build_menu() -> void:
+	menu_panel = PanelContainer.new()
+	menu_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.04, 0.05, 0.09, 0.94)
+	menu_panel.add_theme_stylebox_override("panel", style)
+	add_child(menu_panel)
+
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	menu_panel.add_child(center)
+
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 14)
+	box.custom_minimum_size = Vector2(520, 0)
+	center.add_child(box)
+
+	var title := Label.new()
+	title.text = "华夏实景 · 生成式数字人导览"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 34)
+	title.add_theme_color_override("font_color", Color(1.0, 0.85, 0.4))
+	box.add_child(title)
+
+	var subtitle := Label.new()
+	subtitle.text = "AI + 开源 Godot 试验线 · 选择景点开始体验"
+	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	subtitle.add_theme_color_override("font_color", Color(0.7, 0.75, 0.85))
+	box.add_child(subtitle)
+
+	menu_box = VBoxContainer.new()
+	menu_box.add_theme_constant_override("separation", 10)
+	box.add_child(menu_box)
+
+	var hint := Label.new()
+	hint.text = "对话推进剧情 · NPC 实时生成场景 · 数字人表情随情绪变化"
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint.add_theme_color_override("font_color", Color(0.55, 0.6, 0.7))
+	hint.add_theme_font_size_override("font_size", 13)
+	box.add_child(hint)
+
+
+func _fill_menu_buttons(ids: Array) -> void:
+	_fill_scenarios(ids)
+	if menu_box.get_child_count() > 0:
+		return  # 只建一次
+	for id_v in ids:
+		var sid := String(id_v)
+		var btn := Button.new()
+		btn.text = "　▶  %s" % _scenario_display(sid)
+		btn.set_meta("sid", sid)
+		btn.custom_minimum_size = Vector2(0, 46)
+		btn.add_theme_font_size_override("font_size", 18)
+		btn.pressed.connect(func(): _start_experience(sid))
+		menu_box.add_child(btn)
+
+
+## 侧栏"菜单"切换按钮（挂场景行旁）
+func _toggle_menu() -> void:
+	menu_panel.visible = not menu_panel.visible
+
+
+## 场景 display_name 缓存（session.start/scenario.select 响应下发）
+var _display_names := {}
+
+func _scenario_display(sid: String) -> String:
+	return String(_display_names.get(sid, sid))
+
+
+func _start_experience(sid: String) -> void:
+	menu_panel.visible = false
+	if peer.get_ready_state() != WebSocketPeer.STATE_OPEN:
+		_chat("（尚未连接服务端，请先启动 python server/ws_server.py）", Color(1, 0.4, 0.4))
+		menu_panel.visible = true
+		return
+	if sid != "":
+		peer.send_text(JSON.stringify({"type": "scenario.select", "scenario": sid}))
 
 
 func _set_status(text: String, color: Color) -> void:
@@ -201,8 +330,29 @@ func _on_npc_reply(d: Dictionary) -> void:
 		face_target = DigitalHumanExpression.preset(emo if emo != "" else "neutral")
 	if d.get("quest_update") is Dictionary:
 		_show_quest(d["quest_update"])
+	# display_name → 场景大标题 + 菜单按钮文案缓存（零景点硬编码）
+	if d.has("display_name"):
+		var dn := String(d["display_name"])
+		title_label.text = dn
+		_display_names[String(d.get("scenario", ""))] = dn
 	if d.get("scenarios") is Array:
-		_fill_scenarios(d["scenarios"])
+		_fill_menu_buttons(d["scenarios"])
+	if d.get("scenario_catalog") is Array:
+		for entry in d["scenario_catalog"]:
+			if entry is Dictionary:
+				_display_names[String(entry.get("id", ""))] = String(entry.get("name", ""))
+		# 目录晚于场景列表到达时，补一次按钮文案刷新
+		_refresh_menu_labels()
+
+
+func _refresh_menu_labels() -> void:
+	for btn in menu_box.get_children():
+		if btn is Button and btn.has_meta("sid"):
+			btn.text = "　▶  %s" % _scenario_display(String(btn.get_meta("sid")))
+	for i in scenario_opt.item_count:
+		var sid := String(scenario_opt.get_item_metadata(i))
+		if sid != "":
+			scenario_opt.set_item_text(i, _scenario_display(sid))
 
 
 func _show_quest(q: Dictionary) -> void:
@@ -216,8 +366,9 @@ func _fill_scenarios(ids: Array) -> void:
 	scenario_opt.clear()
 	scenario_opt.disabled = false
 	for id in ids:
-		scenario_opt.add_item(String(id))
-		scenario_opt.set_item_metadata(scenario_opt.item_count - 1, String(id))
+		var sid := String(id)
+		scenario_opt.add_item(_scenario_display(sid))
+		scenario_opt.set_item_metadata(scenario_opt.item_count - 1, sid)
 
 
 func _on_scenario_selected(idx: int) -> void:
@@ -245,16 +396,32 @@ func _on_send() -> void:
 func _build_stage() -> void:
 	var container := SubViewportContainer.new()
 	container.stretch = true
-	container.set_anchors_preset(Control.PRESET_FULL_RECT)
+	container.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	container.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	container.mouse_filter = Control.MOUSE_FILTER_IGNORE  # 输入让给上层 UI
 	stage_viewport = SubViewport.new()
 	stage_viewport.own_world_3d = true
 	container.add_child(stage_viewport)
-	add_child(container)
+	root_hbox.add_child(container)
 	stage_root = Node3D.new()
 	stage_viewport.add_child(stage_root)
 	stage_camera = Camera3D.new()
 	stage_viewport.add_child(stage_camera)
+	stage_camera.position = Vector3(0, 0.9, 2.4)
+	stage_camera.look_at(Vector3(0, 0.7, 0))
+	# 通用默认环境（菜单/空场景兜底，非景点内容；挂 stage_root，scene.cmd 重建时一并清除）
+	var env := WorldEnvironment.new()
+	var e := Environment.new()
+	e.background_mode = Environment.BG_COLOR
+	e.background_color = Color(0.09, 0.10, 0.14)
+	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	e.ambient_light_color = Color(0.7, 0.75, 0.9)
+	e.ambient_light_energy = 0.8
+	env.environment = e
+	stage_root.add_child(env)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-45, 30, 0)
+	stage_root.add_child(sun)
 	# 数字人头模常驻舞台（scene.cmd 重建只清 stage_root，不影响数字人）
 	avatar_root = Node3D.new()
 	stage_viewport.add_child(avatar_root)
@@ -330,8 +497,9 @@ func _build_scene(recipe: Dictionary) -> void:
 func _place_avatar() -> void:
 	var xf := stage_camera.global_transform
 	avatar_root.global_position = xf.origin - xf.basis.x * 0.9 \
-			- xf.basis.y * 0.08 - xf.basis.z * 2.6
+			- xf.basis.y * 0.08 - xf.basis.z * 3.6
 	avatar_root.look_at(stage_camera.global_position, Vector3.UP)
+	avatar_root.scale = Vector3(0.85, 0.85, 0.85)
 
 
 func _add_splat(obj: Dictionary) -> void:

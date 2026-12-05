@@ -27,6 +27,8 @@ obj/
 .godot/
 _demo_shot*.png
 _demo_shot*.png.import
+_shot_*.png
+_shot_*.png.import
 _avatar_test_shot.png
 
 # IDE / 系统

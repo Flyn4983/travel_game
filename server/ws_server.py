@@ -36,8 +36,10 @@ async def handler(ws, path=None):  # path 参数兼容 websockets 新旧版本
                 if mtype == "session.start":
                     await ws.send(json.dumps({
                         "type": "npc.reply", "npc_id": pipeline.npc_id,
-                        "scenario": cfg.scenario,
+                        "scenario": cfg.scenario, "display_name": pack_display(cfg.scenario),
                         "scenarios": list_scenarios(),  # 客户端据此动态生成场景列表
+                        "scenario_catalog": [  # id→display_name 目录（主菜单按钮文案）
+                            {"id": s, "name": pack_display(s)} for s in list_scenarios()],
                         "reply": f"（会话已建立：{pack_display(cfg.scenario)}，开始对话吧）",
                         "quest_update": {"quest_id": pipeline.director.quest_id,
                                          "state": pipeline.director.state},
@@ -48,6 +50,7 @@ async def handler(ws, path=None):  # path 参数兼容 websockets 新旧版本
                     pipeline = build_pipeline(cfg, sid)
                     await ws.send(json.dumps({
                         "type": "npc.reply", "npc_id": pipeline.npc_id, "scenario": sid,
+                        "display_name": pack_display(sid),
                         "reply": f"（已切换场景：{pack_display(sid)}）",
                         "quest_update": {"quest_id": pipeline.director.quest_id,
                                          "state": pipeline.director.state},
