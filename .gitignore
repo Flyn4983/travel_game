@@ -29,7 +29,12 @@ _demo_shot*.png
 _demo_shot*.png.import
 _shot_*.png
 _shot_*.png.import
+_bench_shot*.png
+_bench_shot*.png.import
 _avatar_test_shot.png
+# 导出产物
+client-godot/build/
+godot_tp4.tpz
 
 # IDE / 系统
 .idea/
