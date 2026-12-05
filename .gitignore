@@ -1,0 +1,34 @@
+# 构建产物
+build/
+dist/
+out/
+Binaries/
+DerivedDataCache/
+Intermediate/
+Saved/
+
+# 引擎与依赖
+node_modules/
+__pycache__/
+.venv/
+venv/
+Library/
+Logs/
+UserSettings/
+obj/
+.vs/
+*.sln
+*.csproj
+
+# 大资产仓库使用 LFS，但缓存不入库
+*.uasset.tmp
+
+# IDE / 系统
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# 密钥与本地配置
+.env
+*.local
