@@ -9,8 +9,28 @@
 | `pack.json` | 运行时核心：NPC、知识三层、意图、剧情状态机、mock 应答、场景配方 | 必需 |
 | `persona.json` | 数字人设（对齐 SillyTavern Character Card V3 spec），供数字人管线/生态复用 | 可选（推荐） |
 | `lorebook.json` | 知识条目分层+审核（M1.5/RAGFlow 前置），供检索过滤与审核闸门 | 可选（推荐） |
+| `knowledge/` | 多源知识文档目录（M1.5-R），*.md/*.txt 带 front-matter，进检索池 | 可选（推荐） |
 
 向后兼容：只有 pack.json 也能跑；`_` 开头目录不作为景点加载。
+
+## 一.5、knowledge/ 知识文档规范（M1.5-R）
+
+每篇文档头部用 front-matter 声明元数据，**status=draft 时不可检索（审核闸门）**：
+
+```markdown
+---
+title: 文档标题
+layer: fact          # fact 史实 | legend 传说 | ops 运营
+status: approved     # draft 待审 | approved 已审（approved 必须填 reviewer）
+source: 出处
+reviewer: 审核人
+---
+正文（一事一篇、短段落，检索按中文关键词评分）
+```
+
+- 检索后端可插拔（config.json `rag.backend`）：`none`（默认）/ `local`（本机 bigram 评分检索）/ `ragflow`（服务器 RAGFlow `/api/v1/retrieval`，改 base_url/api_key/dataset_ids 即切换）
+- lorebook approved 条目自动并入检索池，与 knowledge/ 文档同池评分
+- 命中知识注入 system prompt 并随 npc.reply 下发 `sources`（引用追溯，客户端可展示）
 
 ## 二、内容填写要点（防史实风险）
 

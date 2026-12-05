@@ -141,6 +141,56 @@ def test_persona_validation_rejects_bad():
         pass
 
 
+def test_rag_retrieval_and_gate():
+    """M1.5-R：knowledge/ 摄取、检索评分、layer 过滤、status 审核闸门、pipeline sources。"""
+    from rag_client import LocalRetriever, NoneRetriever, RagFlowRetriever, create_rag, _parse_front_matter
+
+    # 摄取：knowledge 文档 + lorebook 条目都进池
+    r = LocalRetriever("terracotta")
+    paths = {c["path"] for c in r.chunks}
+    assert "修复与保护.md" in paths and "秦陵封土之谜.md" in paths and "lorebook.json" in paths
+
+    # 审核闸门：draft 文档不可检索（"封土"只出现在 draft 文档中，命中即闸门失效）
+    assert r.search("封土") == [], "draft 文档应被闸门拦截"
+    hits = r.search("修复 保护")
+    assert hits and hits[0]["title"] == "兵马俑修复与保护" and hits[0]["layer"] == "fact"
+    # lorebook approved 条目可命中（legend 已审也可检索）
+    assert any(h["title"] == "t-l001" for h in r.search("水银 江河 大海"))
+    # layer 过滤：只要 fact，legend/ops 全排除
+    for h in r.search("彩绘 修复 水银", layers=["fact"]):
+        assert h["layer"] == "fact"
+
+    # front-matter 校验：非法 layer / approved 缺 reviewer 都要拒绝
+    for bad in ("---\ntitle: t\nlayer: rumor\nstatus: draft\nsource: s\n---\n正文",
+                "---\ntitle: t\nlayer: fact\nstatus: approved\nsource: s\n---\n正文"):
+        try:
+            _parse_front_matter(bad, "fake.md")
+            assert False, "应当抛出异常"
+        except ValueError:
+            pass
+
+    # pipeline 接入：命中时 system prompt 注入知识且 npc.reply 带 sources；无检索时降级
+    from rag_client import create_rag as _cr
+    pack = load_scenario("terracotta")
+    p = SessionPipeline(pack, MockLLM(pack["mock_replies"]), MockTTS(),
+                        retriever=LocalRetriever("terracotta"))
+    resp = p.handle_text("兵马俑是怎么修复的？")
+    assert resp["sources"] and resp["sources"][0]["title"] == "兵马俑修复与保护"
+    p2 = SessionPipeline(pack, MockLLM(pack["mock_replies"]), MockTTS())
+    assert p2.handle_text("你好")["sources"] == []
+
+    # 工厂：none/local/ragflow/非法
+    from config import RAGConfig
+    assert isinstance(create_rag(RAGConfig(), "x"), NoneRetriever)
+    assert isinstance(create_rag(RAGConfig(backend="ragflow", base_url="http://s:9380",
+                                          api_key="k", dataset_ids=["d1"]), "x"), RagFlowRetriever)
+    try:
+        create_rag(RAGConfig(backend="bad"), "x")
+        assert False, "应当抛出异常"
+    except ValueError:
+        pass
+
+
 if __name__ == "__main__":
     test_scenario_packs()
     test_terracotta_flow()
@@ -150,5 +200,6 @@ if __name__ == "__main__":
     test_pack_validation_rejects_bad()
     test_pack_v2_extensions()
     test_persona_validation_rejects_bad()
+    test_rag_retrieval_and_gate()
     cfg = load_config()
     print(f"OK - all smoke tests passed (scenarios={list_scenarios()})")

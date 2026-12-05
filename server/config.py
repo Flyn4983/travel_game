@@ -38,6 +38,15 @@ class TTSConfig:
 
 
 @dataclass
+class RAGConfig:
+    backend: str = "none"            # none（不检索）| local（本机检索闭环）| ragflow（服务器 RAGFlow）
+    base_url: str = ""               # ragflow 时：http://<server>:9380
+    api_key: str = ""
+    dataset_ids: list = field(default_factory=list)  # ragflow 知识库 ID（按 fact/legend/ops 分库）
+    top_k: int = 3
+
+
+@dataclass
 class Config:
     host: str = "127.0.0.1"
     port: int = 8765
@@ -45,6 +54,7 @@ class Config:
     llm: LLMConfig = field(default_factory=LLMConfig)
     asr: ASRConfig = field(default_factory=ASRConfig)
     tts: TTSConfig = field(default_factory=TTSConfig)
+    rag: RAGConfig = field(default_factory=RAGConfig)
 
 
 def load_config() -> Config:
@@ -55,7 +65,8 @@ def load_config() -> Config:
         cfg.host = data.get("host", cfg.host)
         cfg.port = data.get("port", cfg.port)
         cfg.scenario = data.get("scenario", cfg.scenario)
-        for section, cls in (("llm", LLMConfig), ("asr", ASRConfig), ("tts", TTSConfig)):
+        for section, cls in (("llm", LLMConfig), ("asr", ASRConfig), ("tts", TTSConfig),
+                             ("rag", RAGConfig)):
             if section in data:
                 d = data[section]
                 # 环境变量可覆盖 api_key，避免密钥入库

@@ -13,6 +13,7 @@ from config import Config, load_config
 from backends.llm import create_llm
 from backends.voice import create_asr, create_tts
 from pipeline import SessionPipeline
+from rag_client import create_rag
 from scenario_loader import load_scenario, list_scenarios
 
 
@@ -20,7 +21,8 @@ def build_pipeline(cfg: Config, scenario_id: str) -> SessionPipeline:
     pack = load_scenario(scenario_id)
     npc = pack["npc"]
     llm = create_llm(cfg.llm, pack["mock_replies"], npc["address_guest"])
-    return SessionPipeline(pack, llm, create_tts(cfg.tts))
+    return SessionPipeline(pack, llm, create_tts(cfg.tts),
+                           retriever=create_rag(cfg.rag, scenario_id))
 
 
 async def handler(ws, path=None):  # path 参数兼容 websockets 新旧版本
@@ -110,6 +112,7 @@ async def run_server():
     async with websockets.serve(handler, cfg.host, cfg.port):
         print(f"[travel_game server] scenarios={list_scenarios()} default={cfg.scenario} "
               f"llm={cfg.llm.backend} asr={cfg.asr.backend} tts={cfg.tts.backend} "
+              f"rag={cfg.rag.backend} "
               f"ws://{cfg.host}:{cfg.port}")
         await asyncio.Future()  # 永久运行
 
