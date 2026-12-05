@@ -58,17 +58,17 @@ func _ready() -> void:
 		_run_shots()
 
 
-## shot 模式：自动截"主菜单"与"体验中"两图（整窗含 UI，演示版布局验证）
+## shot 模式：自动截"主菜单"与"体验中"两图（整窗含 UI；路径 user:// 兼容导出版）
 func _run_shots() -> void:
 	get_tree().create_timer(2.5).timeout.connect(func():
-		get_viewport().get_texture().get_image().save_png("res://_shot_menu.png")
-		print("[godot client] menu shot saved"))
+		get_viewport().get_texture().get_image().save_png("user://_shot_menu.png")
+		print("[godot client] menu shot saved: ", OS.get_user_data_dir()))
 	get_tree().create_timer(4.0).timeout.connect(func():
 		_start_experience("met_lion_sallet"))
 	get_tree().create_timer(7.5).timeout.connect(func():
 		peer.send_text(JSON.stringify({"type": "text.in", "text": "带我参观吧"})))
 	get_tree().create_timer(12.0).timeout.connect(func():
-		get_viewport().get_texture().get_image().save_png("res://_shot_experience.png")
+		get_viewport().get_texture().get_image().save_png("user://_shot_experience.png")
 		print("[godot client] experience shot saved"))
 	get_tree().create_timer(13.0).timeout.connect(func(): get_tree().quit(0))
 
