@@ -81,6 +81,13 @@
       ]
     }
   },
+  "code_gen": [
+    {
+      "scene_id": "gen_forge",
+      "keywords": ["搭个工坊", "生成工坊", "变出工坊", "去你的工坊"],
+      "code": "extends Node3D\n## AI 生成：米兰盔甲工坊（code.gen 演示，服务端校验通过）\n\nfunc build_scene() -> void:\n\tvar ground := MeshInstance3D.new()\n\tvar gm := BoxMesh.new()\n\tgm.size = Vector3(8, 0.2, 8)\n\tground.mesh = gm\n\tground.position = Vector3(0, -0.1, 0)\n\tground.material_override = _mat(Color(0.22, 0.18, 0.14))\n\tadd_child(ground)\n\tadd_child(_box(Vector3(1.0, 0.7, 0.6), Vector3(0, 0.45, -1.5), Color(0.35, 0.33, 0.3)))\n\tadd_child(_box(Vector3(0.55, 0.22, 0.4), Vector3(0, 0.9, -1.5), Color(0.28, 0.26, 0.24)))\n\tadd_child(_box(Vector3(1.2, 1.6, 1.0), Vector3(1.8, 0.9, -2.2), Color(0.3, 0.2, 0.15)))\n\tadd_child(_cyl(Vector3(0.25, 1.2, 0.25), Vector3(1.8, 2.2, -2.2), Color(0.25, 0.2, 0.18)))\n\tvar ember := MeshInstance3D.new()\n\tvar em := SphereMesh.new()\n\tem.radius = 0.18\n\tem.height = 0.36\n\tember.mesh = em\n\tember.position = Vector3(1.8, 1.75, -2.2)\n\tember.material_override = _glow(Color(1.0, 0.45, 0.1))\n\tadd_child(ember)\n\tadd_child(_box(Vector3(0.5, 1.4, 0.12), Vector3(-1.6, 0.8, -2.4), Color(0.4, 0.34, 0.26)))\n\nfunc _box(size: Vector3, pos: Vector3, color: Color) -> MeshInstance3D:\n\tvar mi := MeshInstance3D.new()\n\tvar mesh := BoxMesh.new()\n\tmesh.size = size\n\tmi.mesh = mesh\n\tmi.position = pos\n\tmi.material_override = _mat(color)\n\treturn mi\n\nfunc _cyl(size: Vector3, pos: Vector3, color: Color) -> MeshInstance3D:\n\tvar mi := MeshInstance3D.new()\n\tvar mesh := CylinderMesh.new()\n\tmesh.top_radius = size.x / 2.0\n\tmesh.bottom_radius = size.x / 2.0\n\tmesh.height = size.y\n\tmi.mesh = mesh\n\tmi.position = pos\n\tmi.material_override = _mat(color)\n\treturn mi\n\nfunc _mat(color: Color) -> StandardMaterial3D:\n\tvar m := StandardMaterial3D.new()\n\tm.albedo_color = color\n\treturn m\n\nfunc _glow(color: Color) -> StandardMaterial3D:\n\tvar m := _mat(color)\n\tm.emission_enabled = true\n\tm.emission = color\n\tm.emission_energy_multiplier = 2.5\n\treturn m\n"
+    }
+  ],
   "hooks": {
     "invite": "客人，跟我走近细看——快跟我来！",
     "exhibit_start": "狮子的鼻孔、眼窝的玻璃、贴金的纹路，一步之遥全看得真。"

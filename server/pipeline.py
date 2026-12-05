@@ -7,6 +7,7 @@ from typing import Dict, List
 
 from backends.llm import LLMBackend
 from backends.voice import TTSBackend
+from code_safety import validate_generated_code
 from director.quest import QuestDirector, build_system_prompt
 from llm_contract import build_output_contract_prompt, parse_llm_output
 
@@ -43,8 +44,22 @@ class SessionPipeline:
             "emotion": parsed["emotion"],
             "action_hint": parsed["action_hint"],
             "scene_recipe": parsed["scene_recipe"],  # LLM 直出生成式场景配方（可为 None）
+            "generated_code": self._match_generated_code(user_text),  # code.gen（G2）
             "parse_ok": parsed["parse_ok"],
             "quest_update": quest_update,
             "audio": audio,  # None = mock 模式
         }
+
+    def _match_generated_code(self, user_text: str) -> Dict:
+        """pack code_gen 触发器（G2.1）：命中即取模板代码，过安全校验器后返回下发结构。
+        LLM 接通后此处替换为模型直出代码，校验器不变。"""
+        for trig in self.pack.get("code_gen", []):
+            if any(k in user_text for k in trig["keywords"]):
+                code = trig["code"]
+                v = validate_generated_code(code)
+                if not v["ok"]:
+                    print(f"[pipeline] code_gen 校验拒绝（{trig.get('scene_id')}）: {v['reason']}")
+                    return None
+                return {"scene_id": trig.get("scene_id", "generated"), "code": code}
+        return None
 

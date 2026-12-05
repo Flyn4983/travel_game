@@ -15,6 +15,7 @@ var step := 0
 var started := false
 var fail_count := 0
 var pending_scene := {}  # 上一步声明 expect_scene 后，等待对应 scene.cmd 到达
+var pending_code := {}   # 同理，等待 code.gen（G2）
 
 # 每步：send 消息 + reply 应包含关键词 + 可选 npc_id / scenarios / quest_update 断言
 var steps := [
@@ -61,6 +62,10 @@ var steps := [
 		"reply_has": "走近",
 		"quest": {"state": "started", "quest_id": "exhibit_tour"},
 		"expect_scene": {"scene_id": "exhibit_tour"},
+	},
+	{
+		"send": {"type": "text.in", "text": "搭个工坊给我看看"},
+		"expect_code": {"scene_id": "gen_forge"},
 	},
 ]
 
@@ -110,6 +115,17 @@ func _handle(d: Dictionary) -> void:
 					% [pending_scene["scene_id"], recipe.get("objects", []).size()])
 			pending_scene = {}
 		return
+	if t == "code.gen":
+		if pending_code.is_empty():
+			_fail("收到意外 code.gen")
+		else:
+			var code := String(d.get("code", ""))
+			_check(String(d.get("scene_id", "")) == String(pending_code["scene_id"])
+					and code.contains("func build_scene"),
+					"code.gen 应为 %s 且含 build_scene（%d 行）"
+					% [pending_code["scene_id"], code.split("\n").size()])
+			pending_code = {}
+		return
 	if t != "npc.reply" or step >= steps.size():
 		return
 	var s: Dictionary = steps[step]
@@ -139,6 +155,7 @@ func _handle(d: Dictionary) -> void:
 
 func _advance() -> void:
 	pending_scene = steps[step].get("expect_scene", {})
+	pending_code = steps[step].get("expect_code", {})
 	step += 1
 	if step >= steps.size():
 		_finish()

@@ -80,6 +80,10 @@ async def handler(ws, path=None):  # path 参数兼容 websockets 新旧版本
                                           "scene_id": result["scene_recipe"].get("name", "generated"),
                                           "recipe": result["scene_recipe"], "source": "llm"},
                                          ensure_ascii=False))
+            # code.gen（G2）：AI 生成代码热载——服务端校验已过，客户端二次校验后并存式热载
+            if result.get("generated_code"):
+                gen = result["generated_code"]
+                await ws.send(json.dumps({"type": "code.gen", **gen}, ensure_ascii=False))
             if result.get("audio"):
                 await ws.send(b"AUDIO" + result["audio"])  # 简易二进制帧，M2 规范化
     except websockets.ConnectionClosed:

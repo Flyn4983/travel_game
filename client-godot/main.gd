@@ -64,13 +64,16 @@ func _run_demo() -> void:
 	get_tree().create_timer(9.5).timeout.connect(func():
 		_chat("（demo）我：谢谢你的讲解", Color(0.9, 0.9, 0.9))
 		peer.send_text(JSON.stringify({"type": "text.in", "text": "谢谢你的讲解"})))  # neutral
-	for item in [[6.0, "excited"], [9.5, "sad"], [13.5, "neutral"]]:
+	get_tree().create_timer(16.0).timeout.connect(func():
+		_chat("（demo）我：带我去你的工坊，搭个工坊给我看看", Color(0.9, 0.9, 0.9))
+		peer.send_text(JSON.stringify({"type": "text.in", "text": "搭个工坊给我看看"})))  # code.gen
+	for item in [[6.0, "excited"], [9.5, "sad"], [13.5, "neutral"], [20.0, "forge"]]:
 		get_tree().create_timer(item[0]).timeout.connect(func():
 			var img := stage_viewport.get_texture().get_image()
 			var path := "res://_demo_shot_%s.png" % item[1]
 			img.save_png(path)
 			print("[godot client] demo shot saved: ", path, " size=", img.get_size()))
-	get_tree().create_timer(14.5).timeout.connect(func(): get_tree().quit(0))
+	get_tree().create_timer(21.0).timeout.connect(func(): get_tree().quit(0))
 
 
 func _build_ui() -> void:
@@ -178,6 +181,8 @@ func _on_packet(pkt: PackedByteArray) -> void:
 			_show_quest(data)
 		"scene.cmd":
 			_on_scene_cmd(data)
+		"code.gen":
+			_on_code_gen(data)
 		"error":
 			_chat("服务端错误: %s" % data.get("message", ""), Color(1, 0.4, 0.4))
 
@@ -388,6 +393,30 @@ func _make_material(obj: Dictionary) -> StandardMaterial3D:
 
 func _array_color(a: Array) -> Color:
 	return Color(float(a[0]), float(a[1]), float(a[2]))
+
+
+# ---------- code.gen：AI 生成代码热载（G2）----------
+## 服务端已过 code_safety，客户端二次校验（防御纵深）后并存式热载执行。
+## 并存式 = 每代代码用新 GDScript 对象（gen_hotload.gd 实测结论），旧实例不受影响。
+
+func _on_code_gen(d: Dictionary) -> void:
+	var code := String(d.get("code", ""))
+	var sid := String(d.get("scene_id", "generated"))
+	var v := GeneratedCodeSafety.validate(code)
+	if not v["ok"]:
+		_chat("【AI 生成代码】%s 客户端校验拒绝：%s" % [sid, v["reason"]], Color(1, 0.4, 0.4))
+		return
+	var gd := GDScript.new()
+	gd.source_code = code
+	var err := gd.reload()
+	if err != OK:
+		_chat("【AI 生成代码】%s 编译失败（%d）" % [sid, err], Color(1, 0.4, 0.4))
+		return
+	var node = gd.new()
+	node.build_scene()
+	stage_root.add_child(node)  # 归入生成场景容器，随 scene.cmd 重建统一管理
+	_chat("【AI 生成代码】%s 热载执行成功（%d 行）" % [
+			sid, code.strip_edges().split("\n").size()], Color(0.6, 1.0, 0.7))
 
 
 # ---------- 数字人表情驱动（G1）----------
