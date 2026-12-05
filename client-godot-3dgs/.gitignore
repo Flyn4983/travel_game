@@ -1,0 +1,6 @@
+# GDGS 插件实测临时产物不入库
+.godot/
+_splat_test_shot.png
+_gdgs_README.md
+_backends_doc.md
+assets/demo.compressed.ply

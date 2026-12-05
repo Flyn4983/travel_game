@@ -1,0 +1,15 @@
+[remap]
+
+importer="gaussian.splat.importer"
+importer_version=5
+type="Resource"
+uid="uid://bw6tknqwoqvd1"
+path="res://.godot/imported/demo.compressed.ply-489823132cd99a2a8dc69a17ba230b85.res"
+
+[deps]
+
+source_file="res://assets/demo.compressed.ply"
+dest_files=["res://.godot/imported/demo.compressed.ply-489823132cd99a2a8dc69a17ba230b85.res"]
+
+[params]
+

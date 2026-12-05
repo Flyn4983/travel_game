@@ -1,0 +1,20 @@
+; Engine configuration file.
+; GDGS 3.3.0 插件实测工程（3DGS 选型，M1-G）
+; 渲染器：GL Compatibility（与 client-godot 主工程一致，走 Raster 后端路径）
+
+config_version=5
+
+[application]
+
+config/name="gdgs_plugin_test"
+run/main_scene="res://tests/splat_test.tscn"
+config/features=PackedStringArray("4.7", "GL Compatibility")
+
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/gdgs/plugin.cfg")
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
