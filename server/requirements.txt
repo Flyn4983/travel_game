@@ -1,0 +1,5 @@
+# M1 智能服务层依赖
+# 本机（4G 显存开发机）只需 websockets/httpx 即可用 mock/cloud 模式跑通闭环
+# 目标机（移植时）再安装 funasr / llama-cpp-python / cosyvoice 等
+websockets>=11.0
+httpx>=0.24.0

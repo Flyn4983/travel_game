@@ -1,0 +1,14 @@
+{
+  "host": "127.0.0.1",
+  "port": 8765,
+  "scenario": "terracotta",
+  "llm": {
+    "backend": "mock",
+    "base_url": "",
+    "api_key": "",
+    "model": "qwen3-4b",
+    "temperature": 0.7
+  },
+  "asr": { "backend": "mock", "model_path": "", "language": "zh" },
+  "tts": { "backend": "mock", "base_url": "", "api_key": "", "voice": "terracotta_warrior" }
+}
