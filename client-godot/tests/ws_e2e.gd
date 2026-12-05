@@ -22,7 +22,7 @@ var steps := [
 		"send": {"type": "session.start"},
 		"reply_has": "会话已建立",
 		"npc_id": "terracotta_archer",
-		"scenarios": ["terracotta", "zhaozhou_bridge"],
+		"scenarios": ["met_lion_sallet", "terracotta", "zhaozhou_bridge"],
 	},
 	{
 		"send": {"type": "text.in", "text": "你们是怎么被制作出来的"},
@@ -50,6 +50,17 @@ var steps := [
 		"reply_has": "断个公道",
 		"quest": {"state": "debating", "quest_id": "bridge_debate"},
 		"expect_scene": {"scene_id": "bridge_debate"},
+	},
+	{
+		"send": {"type": "scenario.select", "scenario": "met_lion_sallet"},
+		"reply_has": "狮头盔",
+		"npc_id": "met_leone",
+	},
+	{
+		"send": {"type": "text.in", "text": "带我参观吧"},
+		"reply_has": "走近",
+		"quest": {"state": "started", "quest_id": "exhibit_tour"},
+		"expect_scene": {"scene_id": "exhibit_tour"},
 	},
 ]
 

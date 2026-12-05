@@ -11,6 +11,10 @@ config/description="WS 客户端：NPC 对话/任务状态/场景热切换（场
 run/main_scene="res://main.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/gdgs/plugin.cfg")
+
 [display]
 
 window/size/viewport_width=760

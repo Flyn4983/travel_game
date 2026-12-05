@@ -39,6 +39,23 @@ func _ready() -> void:
 			func():
 				print("[godot client] autoquit")
 				get_tree().quit(0))
+	elif OS.get_cmdline_user_args().has("demo"):
+		_run_demo()
+
+
+## demo 模式：自动跑"切场景→对话→剧情触发→3DGS 实景生成"全链路并截图留证
+func _run_demo() -> void:
+	get_tree().create_timer(1.0).timeout.connect(func():
+		_chat("（demo）切换到狮头盔特展…", Color(1, 0.8, 0.4))
+		peer.send_text(JSON.stringify({"type": "scenario.select", "scenario": "met_lion_sallet"})))
+	get_tree().create_timer(2.5).timeout.connect(func():
+		_chat("（demo）我：带我参观吧", Color(0.9, 0.9, 0.9))
+		peer.send_text(JSON.stringify({"type": "text.in", "text": "带我参观吧"})))
+	get_tree().create_timer(10.0).timeout.connect(func():
+		var img := stage_viewport.get_texture().get_image()
+		img.save_png("res://_demo_shot.png")
+		print("[godot client] demo shot saved: _demo_shot.png size=", img.get_size())
+		get_tree().quit(0))
 
 
 func _build_ui() -> void:
@@ -241,8 +258,11 @@ func _build_scene(recipe: Dictionary) -> void:
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-45, -30, 0)
 	stage_root.add_child(sun)
-	# 程序化构建配方对象
+	# 程序化构建配方对象（type=splat 时加载 3DGS 实景资产，GDGS Raster 后端渲染）
 	for obj in recipe.get("objects", []):
+		if String(obj.get("type", "")) == "splat":
+			_add_splat(obj)
+			continue
 		var mesh := _make_mesh(obj)
 		if mesh == null:
 			continue
@@ -260,6 +280,21 @@ func _build_scene(recipe: Dictionary) -> void:
 	var cl: Array = cam.get("look_at", [0, 0, 0])
 	stage_camera.position = Vector3(float(cp[0]), float(cp[1]), float(cp[2]))
 	stage_camera.look_at(Vector3(float(cl[0]), float(cl[1]), float(cl[2])))
+
+
+func _add_splat(obj: Dictionary) -> void:
+	var path := String(obj.get("asset", ""))
+	var res: GaussianResource = load(path)
+	if res == null:
+		_chat("（splat 资源加载失败: %s——未跑 --import 或资产缺失）" % path, Color(1, 0.5, 0.3))
+		return
+	var node := GaussianSplatNode.new()
+	node.gaussian = res
+	var p: Array = obj.get("pos", [0, 0, 0])
+	node.position = Vector3(float(p[0]), float(p[1]), float(p[2]))
+	var s: Array = obj.get("scale", [1, 1, 1])
+	node.scale = Vector3(float(s[0]), float(s[1]), float(s[2]))
+	stage_root.add_child(node)
 
 
 func _make_mesh(obj: Dictionary) -> Mesh:

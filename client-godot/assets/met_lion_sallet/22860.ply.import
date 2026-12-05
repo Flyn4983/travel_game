@@ -1,0 +1,15 @@
+[remap]
+
+importer="gaussian.splat.importer"
+importer_version=5
+type="Resource"
+uid="uid://b0d4p2igkrbpr"
+path="res://.godot/imported/22860.ply-3dce4737b76a7f0530b765bcd088bf3c.res"
+
+[deps]
+
+source_file="res://assets/met_lion_sallet/22860.ply"
+dest_files=["res://.godot/imported/22860.ply-3dce4737b76a7f0530b765bcd088bf3c.res"]
+
+[params]
+
