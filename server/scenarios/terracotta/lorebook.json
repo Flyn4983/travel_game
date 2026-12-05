@@ -1,0 +1,12 @@
+{
+  "entries": [
+    { "id": "t-f001", "layer": "fact", "keywords": ["制作", "工艺", "陶"], "content": "兵马俑以陶土塑形：躯干泥条盘筑，头、手单独塑制后接装，细部（铠甲、发髻、甲带）刻划，入窑约950-1050°C烧成", "source": "一号坑考古资料", "status": "approved", "reviewer": "Flyn4983" },
+    { "id": "t-f002", "layer": "fact", "keywords": ["颜色", "彩绘", "掉色"], "content": "通体施彩绘：生漆底层之上绘朱红、粉绿、紫蓝等颜色，出土后数分钟到数小时内迅速脱落，故今日多为陶土灰色", "source": "彩绘保护研究", "status": "approved", "reviewer": "Flyn4983" },
+    { "id": "t-f003", "layer": "fact", "keywords": ["工匠", "刻名", "物勒工名"], "content": "俑身刻划或戳印工匠名（'物勒工名'制度），便于质量追责", "source": "一号坑考古资料", "status": "approved", "reviewer": "Flyn4983" },
+    { "id": "t-f004", "layer": "fact", "keywords": ["头盔", "发髻", "军制"], "content": "兵马俑不戴头盔、只挽发髻或戴介帻，学界认为与兵种功能及秦军制度有关", "source": "学界综述", "status": "approved", "reviewer": "Flyn4983" },
+    { "id": "t-f005", "layer": "fact", "keywords": ["军阵", "一号坑", "弓弩手"], "content": "一号坑为步兵与战车混合军阵，前锋为三排弓弩手", "source": "一号坑考古资料", "status": "approved", "reviewer": "Flyn4983" },
+    { "id": "t-l001", "layer": "legend", "keywords": ["水银", "江河大海", "地宫"], "content": "地宫以水银为百川江河大海，机械灌注流动（源自《史记》，尚待验证）", "source": "《史记》记载，待验证", "status": "approved", "reviewer": "Flyn4983" },
+    { "id": "t-l002", "layer": "legend", "keywords": ["人鱼膏", "长明灯"], "content": "以人鱼膏（传为娃娃鱼脂膏）为烛，长明不灭", "source": "《史记》记载", "status": "approved", "reviewer": "Flyn4983" },
+    { "id": "t-l003", "layer": "legend", "keywords": ["机弩", "暗器", "防盗"], "content": "地宫设机弩暗器防盗（传说演绎）", "source": "后世传说演绎", "status": "approved", "reviewer": "Flyn4983" }
+  ]
+}

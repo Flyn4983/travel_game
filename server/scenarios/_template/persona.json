@@ -1,0 +1,18 @@
+{
+  "_comment": "数字人设（对齐 SillyTavern Character Card V3 spec）。data.description=身份自述；personality/first_mes 与 pack.npc/knowledge 保持一致（一致性由审核闸门保证）。",
+  "spec": "chara_card_v3",
+  "spec_version": "3.0",
+  "data": {
+    "name": "（NPC 姓名）",
+    "description": "（身份自述，2-3 句）",
+    "personality": "（性格关键词+行为倾向）",
+    "scenario": "（景点与情境设定）",
+    "first_mes": "（开场白第一句）",
+    "mes_example": "（1-2 组对话示例，可选）",
+    "creator_notes": "（创建者备注：人设依据、审核状态）",
+    "extensions": {
+      "site_id": "TEMPLATE_SITE",
+      "voice_style": "（口吻说明，与 pack.npc.speech_style 一致）"
+    }
+  }
+}

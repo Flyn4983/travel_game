@@ -23,6 +23,12 @@ obj/
 # 大资产仓库使用 LFS，但缓存不入库
 *.uasset.tmp
 
+# Godot 缓存
+.godot/
+_demo_shot*.png
+_demo_shot*.png.import
+_avatar_test_shot.png
+
 # IDE / 系统
 .idea/
 .vscode/

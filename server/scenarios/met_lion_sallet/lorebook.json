@@ -1,0 +1,10 @@
+{
+  "entries": [
+    { "id": "m-f001", "layer": "fact", "keywords": ["来历", "年代", "藏品"], "content": "狮头盔（Sallet in the Shape of a Lion's Head），意大利，约1475–1480年，现藏大都会博物馆军械与盔甲部", "source": "大都会博物馆官方资料", "status": "approved", "reviewer": "Flyn4983" },
+    { "id": "m-f002", "layer": "fact", "keywords": ["材质", "尺寸", "重量"], "content": "材质：钢、铜、金、玻璃、颜料、织物；高29.8cm，宽21cm，深31.8cm，重3574克（约7磅14盎司）", "source": "大都会博物馆官方标注", "status": "approved", "reviewer": "Flyn4983" },
+    { "id": "m-f003", "layer": "fact", "keywords": ["入藏", "购藏", "基金"], "content": "1923年经 Harris Brisbane Dick 基金购藏入馆", "source": "大都会博物馆入藏记录", "status": "approved", "reviewer": "Flyn4983" },
+    { "id": "m-f004", "layer": "fact", "keywords": ["造型", "狮首", "工艺"], "content": "造型为狮首：以钢为胎，用铜、金、玻璃与颜料做出狮面装饰细部", "source": "大都会博物馆官方资料", "status": "approved", "reviewer": "Flyn4983" },
+    { "id": "m-f005", "layer": "ops", "keywords": ["三维模型", "背面", "数据"], "content": "本展品三维模型由大都会博物馆公开 CC0 图片生成（32,768个高斯点），背面为模型推测、非实测", "source": "本项目数据说明（运营层）", "status": "approved", "reviewer": "Flyn4983" },
+    { "id": "m-l001", "layer": "legend", "keywords": ["游行", "兽首", "勇武"], "content": "相传15世纪意大利城邦匠人会打造兽首造型盔用于节庆游行，狮首寓意勇武（此说待考证）", "source": "待考说法", "status": "approved", "reviewer": "Flyn4983" }
+  ]
+}

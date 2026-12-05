@@ -1,0 +1,37 @@
+{
+  "_comment": "空景点模板包：复制本目录为 scenarios/<新景点id>/ 并替换所有占位内容。_ 开头目录不会作为景点加载（SOP 见 docs/新景点接入SOP.md）。",
+  "scenario_id": "TEMPLATE_SITE",
+  "display_name": "（模板）新景点示例",
+  "npc": {
+    "npc_id": "template_npc",
+    "name": "（NPC 姓名）",
+    "identity": "（一句话身份：如 兵马俑一号坑的弓弩手俑/博物馆讲解员）",
+    "personality": "（2-3 个性格关键词 + 行为倾向）",
+    "speech_style": "（口吻示例：自称什么、称呼游客什么、句式习惯）",
+    "address_guest": "（对游客的称呼，如 客人/朋友）"
+  },
+  "knowledge": {
+    "fact": ["（史实条目：只写有出处的事实，逐条列出）"],
+    "legend": ["（传说/演绎条目：NPC 引用前必须声明待考）"],
+    "forbidden": ["（禁答项：无据可查的细节、敏感内容、编造数字年份人名）"]
+  },
+  "intents": {
+    "greet": { "keywords": ["你好", "你是谁"], "transitions": { "greeting": "explaining" } },
+    "invite": { "keywords": ["带我", "去看看", "参观"], "transitions": { "explaining": "exploring" } },
+    "farewell": { "keywords": ["再见", "拜拜", "走了"], "transitions": { "explaining": "farewell", "exploring": "farewell" } }
+  },
+  "quest": {
+    "quest_id": "TEMPLATE_QUEST",
+    "initial_state": "greeting",
+    "states": {
+      "greeting": { "directive": "（此阶段 NPC 目标/话术指令）", "transitions": ["explaining", "farewell"] },
+      "explaining": { "directive": "（讲解阶段指令）", "transitions": ["exploring", "farewell"] },
+      "exploring": { "directive": "（探索阶段指令）", "transitions": ["farewell"] },
+      "farewell": { "directive": "（告别阶段指令）", "transitions": [] }
+    }
+  },
+  "mock_replies": [
+    { "keywords": ["你好", "你是谁"], "reply": "（开场白：与 persona.first_mes 一致）" },
+    { "keywords": ["带我", "参观"], "reply": "（邀请应答，可在 met_lion_sallet/pack.json 看显式 emotion 用法）" }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "entries": [
+    { "id": "z-f001", "layer": "fact", "keywords": ["建于", "隋代", "年代"], "content": "赵州桥（安济桥）建于隋代开皇至大业年间（约591-599年），由匠师李春设计主持，距今1400余年", "source": "桥梁史料", "status": "approved", "reviewer": "Flyn4983" },
+    { "id": "z-f002", "layer": "fact", "keywords": ["敞肩拱", "泄洪", "创举"], "content": "首创敞肩拱：大拱两端各开两个小拱，可泄洪减重，节省石料约五分之一，是世界桥梁史的创举", "source": "桥梁史研究", "status": "approved", "reviewer": "Flyn4983" },
+    { "id": "z-f003", "layer": "fact", "keywords": ["跨度", "砌券", "并列"], "content": "单孔跨度37.02米，采用纵向并列砌券法，28道独立拱券并列成拱，便于分券修缮", "source": "桥梁测绘资料", "status": "approved", "reviewer": "Flyn4983" },
+    { "id": "z-f004", "layer": "fact", "keywords": ["修缮", "腰铁", "铭文"], "content": "桥两端有护桥石、腰铁（扒钉）加固；历代有修缮记录，唐人张嘉贞《石桥铭序》记载'制造奇特，人不知其所以为'", "source": "《石桥铭序》等文献", "status": "approved", "reviewer": "Flyn4983" },
+    { "id": "z-f005", "layer": "fact", "keywords": ["文保", "认定", "荣誉"], "content": "1961年被列为全国重点文物保护单位，1991年被美国土木工程师学会认定为'国际土木工程历史古迹'", "source": "官方名录", "status": "approved", "reviewer": "Flyn4983" },
+    { "id": "z-l001", "layer": "legend", "keywords": ["鲁班", "张果老", "驴蹄印"], "content": "民间传说桥是鲁班一夜造成，张果老骑驴携日月过桥压出驴蹄印，柴王爷推车轧出车道沟——实际是'鲁班妹妹'传说体系，与李春设计史实并行流传", "source": "民间传说体系", "status": "approved", "reviewer": "Flyn4983" },
+    { "id": "z-l002", "layer": "legend", "keywords": ["镇水", "神兽", "赑屃"], "content": "传说桥下镇有'镇水神兽'（赑屃/龙子），保桥免于洪水", "source": "民间传说", "status": "approved", "reviewer": "Flyn4983" }
+  ]
+}

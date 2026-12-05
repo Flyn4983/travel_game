@@ -1,0 +1,32 @@
+{
+  "_comment": "知识条目（分层+审核）：layer=fact 史实 / legend 传说 / ops 运营；status=draft 草稿 / approved 过审（过审必须填 reviewer=审核人）。LLM 检索时按 layer 过滤、按 status 门禁。",
+  "entries": [
+    {
+      "id": "f001",
+      "layer": "fact",
+      "keywords": ["（触发关键词）"],
+      "content": "（有出处的史实条目原文）",
+      "source": "（出处：官方资料/文献/博物馆标注）",
+      "status": "draft",
+      "reviewer": ""
+    },
+    {
+      "id": "l001",
+      "layer": "legend",
+      "keywords": ["（触发关键词）"],
+      "content": "（传说/演绎条目，NPC 引用前须声明待考）",
+      "source": "（来源性质：民间传说/后世演义）",
+      "status": "draft",
+      "reviewer": ""
+    },
+    {
+      "id": "o001",
+      "layer": "ops",
+      "keywords": ["（开放时间/票价/路线等运营词）"],
+      "content": "（运营信息，由运营方维护）",
+      "source": "运营方",
+      "status": "draft",
+      "reviewer": ""
+    }
+  ]
+}

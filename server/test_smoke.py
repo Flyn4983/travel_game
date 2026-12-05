@@ -83,6 +83,64 @@ def test_pack_validation_rejects_bad():
         pass
 
 
+def test_pack_v2_extensions():
+    """P1：persona/lorebook 可选加载 + 模板包 + 向后兼容。"""
+    # 模板包不作为景点列出，但可校验通过
+    assert not any(s.startswith("_") for s in list_scenarios()), "_ 开头目录不应列入景点"
+    tpl = load_scenario("_template")
+    assert tpl["scenario_id"] == "TEMPLATE_SITE"
+    assert tpl["_persona"]["spec"] == "chara_card_v3"
+    assert tpl["_lorebook"]["entries"][0]["layer"] == "fact"
+
+    # 三场景迁移后自动带扩展（向后兼容：字段可选，缺失为 None）
+    for sid in list_scenarios():
+        pack = load_scenario(sid)
+        assert pack["_persona"]["spec"] == "chara_card_v3", sid
+        assert pack["_persona"]["data"]["name"] == pack["npc"]["name"], f"{sid} persona.name 与 npc.name 不一致"
+        layers = {e["layer"] for e in pack["_lorebook"]["entries"]}
+        assert "fact" in layers, f"{sid} lorebook 缺 fact 层"
+        for e in pack["_lorebook"]["entries"]:
+            if e["status"] == "approved":
+                assert e["reviewer"], f"{sid} {e['id']} approved 无审核人"
+
+    # 向后兼容：只有 pack.json 的目录仍可加载
+    from scenario_loader import SCENARIOS_DIR
+    compat = os.path.join(SCENARIOS_DIR, "_compat_test")
+    os.makedirs(compat, exist_ok=True)
+    try:
+        core = {k: v for k, v in load_scenario("terracotta").items() if not k.startswith("_")}
+        with open(os.path.join(compat, "pack.json"), "w", encoding="utf-8") as f:
+            json.dump(core, f, ensure_ascii=False)
+        p2 = load_scenario("_compat_test")
+        assert "_persona" not in p2 and "_lorebook" not in p2
+    finally:
+        for name in os.listdir(compat):
+            os.remove(os.path.join(compat, name))
+        os.rmdir(compat)
+
+
+def test_persona_validation_rejects_bad():
+    from scenario_loader import _validate_persona, _validate_lorebook
+    for bad in [{"spec": "v2", "data": {}}, {"spec": "chara_card_v3", "data": {"name": "x"}}]:
+        try:
+            _validate_persona(bad, "fake")
+            assert False, "应当抛出异常"
+        except ValueError:
+            pass
+    bad_lb = {"entries": [{"id": "x", "layer": "rumor", "content": "c", "status": "draft"}]}
+    try:
+        _validate_lorebook(bad_lb, "fake")
+        assert False, "应当抛出异常"
+    except ValueError:
+        pass
+    no_reviewer = {"entries": [{"id": "x", "layer": "fact", "content": "c", "status": "approved"}]}
+    try:
+        _validate_lorebook(no_reviewer, "fake")
+        assert False, "approved 缺 reviewer 应当抛出异常"
+    except ValueError:
+        pass
+
+
 if __name__ == "__main__":
     test_scenario_packs()
     test_terracotta_flow()
@@ -90,5 +148,7 @@ if __name__ == "__main__":
     test_history_window()
     test_mock_asr_passthrough()
     test_pack_validation_rejects_bad()
+    test_pack_v2_extensions()
+    test_persona_validation_rejects_bad()
     cfg = load_config()
     print(f"OK - all smoke tests passed (scenarios={list_scenarios()})")
