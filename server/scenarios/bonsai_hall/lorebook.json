@@ -1,0 +1,7 @@
+{
+  "entries": [
+    { "id": "b-f001", "layer": "fact", "keywords": ["盆景", "实景", "扫描"], "content": "盆景堂实景为三维高斯扫描重建（3DGS）：堂内一桌一景均来自真实场景采集数据", "source": "场景包说明（Mip-NeRF360 bonsai 公开研究数据集）", "status": "approved", "reviewer": "Flyn4983" },
+    { "id": "b-f002", "layer": "fact", "keywords": ["养护", "浇水", "修剪", "蟠扎"], "content": "盆景养护：控水控肥、定期修剪蟠扎、翻盆换土数年一回；造型讲究枝片布局、层次分明", "source": "通用盆景艺术常识", "status": "approved", "reviewer": "Flyn4983" },
+    { "id": "b-l001", "layer": "legend", "keywords": ["老桩", "前朝", "匠人"], "content": "传说堂中老桩为前朝匠人所留，历经三代人手（民间说法，待考）", "source": "民间说法，待验证", "status": "approved", "reviewer": "Flyn4983" }
+  ]
+}

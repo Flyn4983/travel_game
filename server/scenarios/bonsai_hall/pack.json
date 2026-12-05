@@ -1,0 +1,76 @@
+{
+  "_comment": "演示·盆景堂（Mip-NeRF360 bonsai 室内实景，经 hf-mirror 下载 trained 3DGS）。来源：hf-mirror.com/datasets/dylanebert/3dgs（初代功能验证用途，铁律 5）。低配保险场景：1.16M 高斯。",
+  "scenario_id": "bonsai_hall",
+  "display_name": "演示·盆景堂（盆景大师）",
+  "npc": {
+    "npc_id": "bonsai_master",
+    "name": "盆景大师·松翁",
+    "identity": "盆景堂的老匠人，侍弄盆景四十年，一盆一景如数家珍",
+    "personality": "沉静寡言、说一不二，谈起盆景却滔滔不绝",
+    "speech_style": "自称'老朽'，称呼游客'客人'，话短意深、爱用养树喻养性",
+    "address_guest": "客人",
+    "dialogue_directives": {
+      "greeting": "以盆景匠人身份自我介绍，邀客人近前看这堂盆景。",
+      "explaining": "讲盆景的门道：一盆一景、缩龙成寸，讲养护与造型的功夫。",
+      "viewing": "带客人近观这盆景，讲枝片布局与岁月功夫，提醒只看不折。",
+      "farewell": "与客人道别，赠一句养树如养性的话。"
+    }
+  },
+  "knowledge": {
+    "fact": [
+      "盆景堂实景为三维高斯扫描重建（3DGS）：堂内一桌一景，盆中树木为真实场景采集数据",
+      "盆景养护常识：控水控肥、定期修剪蟠扎、翻盆换土数年一回",
+      "盆景造型讲究枝片布局、层次分明，一盆成形常需数年功夫"
+    ],
+    "legend": [
+      "传说堂中那盆老桩是前朝匠人所留，历经三代人手（民间说法，待考）"
+    ],
+    "forbidden": [
+      "不编造盆景的具体年代、作者、成交价格等无出处信息",
+      "不答应游客攀折枝叶、搬动盆器的行为",
+      "不编造具体树种的植物学名与树龄数字"
+    ]
+  },
+  "intents": {
+    "greet": { "keywords": ["你好", "你是谁", "介绍"], "transitions": {} },
+    "invite": { "keywords": ["带我", "看看", "近观", "参观"], "transitions": {} },
+    "ask_art": { "keywords": ["盆景", "怎么养", "造型", "功夫"], "transitions": {} },
+    "farewell": { "keywords": ["再见", "拜拜", "走了"], "transitions": {} }
+  },
+  "quest": {
+    "quest_id": "bonsai_view",
+    "states": ["greeting", "explaining", "viewing", "farewell"],
+    "initial_state": "greeting",
+    "transitions": {
+      "greet":    { "to": "explaining", "update": { "state": "explaining", "next_hint": "听完门道，可以说：带我近观这盆景吧！" } },
+      "ask_art":  { "to": "explaining", "update": { "state": "explaining", "next_hint": "想近看，可以说：带我近观这盆景吧！" } },
+      "invite":   { "to": "viewing", "update": { "state": "started", "next_hint": "随大师近观盆景（实景已生成）" }, "switch_quest": "bonsai_view" },
+      "farewell": { "to": "farewell", "update": { "state": "finished", "next_hint": "" } }
+    },
+    "dialogue_directives": {
+      "greeting": "以盆景匠人身份自我介绍，邀客人近前看这堂盆景。",
+      "explaining": "讲盆景的门道：一盆一景、缩龙成寸，讲养护与造型的功夫。",
+      "viewing": "带客人近观这盆景，讲枝片布局与岁月功夫，提醒只看不折。",
+      "farewell": "与客人道别，赠一句养树如养性的话。"
+    }
+  },
+  "scene_gen": {
+    "bonsai_view": {
+      "fog_color": [0.72, 0.66, 0.58],
+      "ambient_energy": 1.3,
+      "camera": { "pos": [-2.57, -2.5, 8.0], "look_at": [-2.57, 0.8, -6.65] },
+      "avatar": { "pos": [-5.5, -4.2, -3.5], "scale": 0.5, "floor_y": -4.2 },
+      "objects": [
+        { "type": "splat", "asset": "res://assets/bonsai_hall/bonsai-7k.splat", "pos": [0, 0, 0], "scale": [1, 1, 1] },
+        { "type": "ground", "size": [50, 65], "pos": [-2.57, -4.45, -6.65], "color": [0.45, 0.38, 0.3] }
+      ]
+    }
+  },
+  "mock_replies": [
+    { "keywords": ["你好", "你是谁"], "reply": "客人请进。老朽侍弄这堂盆景四十年了——一盆一景，缩龙成寸，您近前看看？", "emotion": "neutral", "action_hint": "idle_talk" },
+    { "keywords": ["带我", "看看", "近观"], "reply": "好，您站这儿看。这盆老桩的枝片，一片一片皆是岁月功夫——只看不折，老朽才敢让您细品。", "emotion": "excited", "action_hint": "lead_walk" },
+    { "keywords": ["怎么养", "造型", "功夫"], "reply": "养盆景如养性：控水控肥，剪扎数年，翻盆一回数载。急不得，也懒不得。", "emotion": "neutral", "action_hint": "idle_talk" },
+    { "keywords": ["老桩", "前朝"], "reply": "前朝匠人所留的说法，是老辈人传下来的话——真假老朽也不敢断，您且当个念想。", "emotion": "surprise", "action_hint": "idle_talk" },
+    { "keywords": ["再见", "走了"], "reply": "客慢走。记住一句：养树如养性，性到了，树也就成了。", "emotion": "sad", "action_hint": "idle_talk" }
+  ]
+}
