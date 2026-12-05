@@ -6,7 +6,7 @@
 
 1. **平台化铁律**：景点内容（人设/知识/剧情/点位/资产）全部在"场景包"数据中，运行时零硬编码；录入资源即可生成景点专属服务。
 2. **引擎无关的智能层**：语音（ASR/LLM/TTS）、剧情编排、NPC 记忆在独立 Python 服务，WS 协议对接所有客户端。剧情逻辑在服务端 pack，不进客户端包（绕开 Unity 不能热更 C# 的硬约束）。
-3. **双引擎客户端**（调研三结论）：UE 5.8 = 旗舰体验端（RTX PC/PCVR/MetaHuman）；Unity 6.3 LTS = 移动与 AR 眼镜端（Quest 3/手机/Rokid/XREAL）。WebXR 仅引流。Godot 不纳入。
+3. **三层引擎矩阵**（调研三/五结论）：UE 5.8 = 旗舰体验端（RTX PC/PCVR/MetaHuman）；Unity 6.3 LTS = 移动与 AR 眼镜端（Quest 3/手机/Rokid/XREAL）；**Godot = 生成式试验线**（MCP+GDScript 运行时热载+3DGS，验证"AI 实时生成场景/剧情/动作"闭环，client-godot/，复用同一 WS 协议）。WebXR 仅引流。
 4. **资产双格式**：USD 作制作归档层，glTF/GLB 作运行时交换层（调研四结论）。
 
 ## 总体架构
